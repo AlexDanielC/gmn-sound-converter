@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## v0.2.2 – 14.12.2026
+- Sus, în stânga, revine logo-ul GMN Sound cu eticheta **„Converter”**. Își schimbă și el culoarea după temă.
+- Depozitul GitHub se numește acum **gmn-sound-converter**. Linkurile vechi duc automat la cel nou.
+
 ## v0.2.1 – 14.12.2026 · Numele nou
 - Aplicația se numește acum **GMN Sound Converter** (înainte: „GMNSound YT Converter”). Numele nou apare pe scurtătura de pe Desktop, în meniul Start și în installer.
 - La prima pornire, aplicația mută singură ce exista deja:

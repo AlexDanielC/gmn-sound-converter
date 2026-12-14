@@ -10,7 +10,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | Subiect | Decizie |
 |---|---|
 | Platformă | **Aplicație desktop Windows**, instalată local, cu scurtătură pe Desktop. Fără server. |
-| Depozit GitHub | **Public**: `AlexDanielC/youtube-converter-gmnsound` |
+| Depozit GitHub | **Public**: `AlexDanielC/gmn-sound-converter` |
 | Formate | **MP4** la rezoluția maximă disponibilă · **MP3 320 kbps** · **Original** (M4A/Opus, exact sursa, fără reconversie) |
 | Limbă | **Română** |
 | Identitate vizuală | `Desktop\GMN-Sound-Brand-Kit` (logo-primary white/black, culori Ink #0B0B0D / White / Graphite #6E6E73 / Fog #F2F2F3, font Jost) |
@@ -20,7 +20,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | Clip / Playlist | **Comutator „Clip · Playlist”** lângă câmpul de link, ținut minte. Fără pop-up: în modul Clip se descarcă doar clipul, chiar dacă linkul e dintr-un playlist |
 | Pop-up-uri | **Doar cele necesare** (ex. o eroare reală). Restul = mesaje discrete în pagină |
 | Interfața | **Electron** (aprobat 14.12.2026): Node era deja instalat, dezvoltare simplă; aplicația are ~145 MB |
-| Numele | **GMN Sound Converter** (decis 14.12.2026, înainte „GMNSound YT Converter”); depozitul GitHub își păstrează numele |
+| Numele | **GMN Sound Converter** (decis 14.12.2026, înainte „GMNSound YT Converter”); depozitul GitHub: `gmn-sound-converter` |
 | Direcția | **Converter general** (YouTube, TikTok, Instagram), **aplicație locală Windows + macOS**, fără server (decis 14.12.2026; Alex poate reveni la un server pe Raspberry Pi mai târziu) |
 | Mac | Copie identică a aplicației de Windows; se face când Alex revine de pe un macOS. La fiecare versiune nouă, ambele se actualizează simultan |
 | Colegii | Aplicația trebuie să ruleze și la colegi: **un singur installer** dintr-un link, fără GitHub/VS Code, fără instalări separate |

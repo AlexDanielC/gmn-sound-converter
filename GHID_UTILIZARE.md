@@ -1,9 +1,9 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.2.1 · capturile se refac automat la fiecare versiune*
+*Versiunea 0.2.2 · capturile se refac automat la fiecare versiune*
 
 ## 1. Instalarea (o singură dată)
-1. Deschide linkul primit: **https://github.com/AlexDanielC/youtube-converter-gmnsound/releases/latest**
+1. Deschide linkul primit: **https://github.com/AlexDanielC/gmn-sound-converter/releases/latest**
    și descarcă fișierul **`GMN-Sound-Converter-Setup-….exe`** din secțiunea *Assets*.
 2. Deschide-l cu dublu clic. Instalarea durează câteva secunde, nu cere parolă de administrator și pornește aplicația la final.
 3. Pe Desktop apare scurtătura **GMN Sound Converter**.
@@ -17,6 +17,7 @@ La prima pornire, aplicația instalează singură componenta de descărcare. Dur
 ![Fereastra aplicației](docs/capturi/gol.png)
 
 De sus în jos:
+- **Sus, în stânga**: logo-ul GMN Sound Converter.
 - **Comutatorul de temă** (sus, în dreapta): ☀ temă deschisă, ☾ temă întunecată. Alegerea e ținută minte.
 - **Platforma**: YouTube, TikTok sau Instagram. Nu trebuie s-o alegi tu: când lipești un link, fila potrivită se selectează singură.
 - **Câmpul pentru link**, cu butonul **Lipește**.

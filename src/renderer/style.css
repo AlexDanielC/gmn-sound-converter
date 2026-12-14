@@ -67,10 +67,20 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   /* lasă loc butoanelor Windows (minimizare, maximizare, închidere) */
   padding: 0 150px 0 18px;
   -webkit-app-region: drag;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { height: 19px; }
+.brand-tag {
+  font-size: 11px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding-left: 12px;
+  border-left: 1px solid var(--line-2);
 }
 .theme-switch {
   display: flex;
@@ -113,7 +123,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .logo { display: flex; justify-content: center; margin: -14px 0 2px; }
 /* SVG-ul are 60 px de margine proprie: înălțimea vizibilă e ~2/3 din cea de mai jos */
 .logo-img { height: 124px; }
-[data-theme="dark"] .on-light, [data-theme="light"] .on-dark { display: none; }
+[data-theme="dark"] .on-light, [data-theme="light"] .on-dark { display: none !important; }
 
 /* Platformele */
 .platforms {
@@ -387,4 +397,4 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 @keyframes pulse { to { opacity: .3; } }
 
 /* Modul de capturi: fără animații, ca imaginile să fie clare */
-body.capture *, body.capture *::before, body.capture *::after { animation: none !important; transition: none !important; }
+body.capture, body.capture *, body.capture *::before, body.capture *::after { animation: none !important; transition: none !important; }
