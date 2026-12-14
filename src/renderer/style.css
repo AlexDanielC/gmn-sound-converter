@@ -490,12 +490,31 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 }
 .ghost:hover { border-color: var(--amber); color: var(--accent-text); }
 
-/* Cardul descărcării */
+/* Lista descărcărilor: coada (în curs, în așteptare) și istoricul */
+.jobs-block { margin-top: 16px; }
+.jobs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 8px; }
+.jobs-title { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.jobs-links { display: flex; gap: 16px; }
+.link-btn { background: none; border: 0; padding: 0; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.link-btn:hover { color: var(--accent-text); text-decoration-color: currentColor; }
+.jobs { display: flex; flex-direction: column; gap: 8px; }
+.jobs-more { display: block; margin: 10px auto 0; }
+.job-x { flex: none; align-self: flex-start; width: 28px; height: 28px; border-radius: 8px; border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; }
+.job-x:hover { background: var(--surface-2); color: var(--err); }
+.job-dup { font-size: 12.5px; color: var(--accent-text); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job.waiting { opacity: .78; }
+.job.old { padding: 10px 14px; animation: none; }
+.job.old .thumb { width: 96px; }
+.job.old .job-foot { margin-top: 6px; }
+.job.old .job-title { font-size: 15px; }
+.job.old .job-actions .ghost { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.job.missing .job-status { color: var(--muted); }
+
+/* Cardul unei descărcări */
 .job {
   display: flex;
   gap: 16px;
   padding: 14px;
-  margin-top: 16px;
   border-radius: var(--r);
   background: var(--surface);
   border: 1px solid var(--line);

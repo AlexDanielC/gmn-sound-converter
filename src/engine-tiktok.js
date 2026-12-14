@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { Instagram, runProcess, translate } = require('./engine-instagram');
+const { rmQuiet } = require('./engine');
 
 // Linkuri acceptate: clipuri și postări cu poze (cu sau fără @cont), linkuri scurte vm./vt./t/.
 const TT_RE = /^(https?:\/\/)?((www|m)\.)?tiktok\.com\/(@[\w.-]+\/(video|photo)\/\d+|t\/\w+)|^(https?:\/\/)?(vm|vt)\.tiktok\.com\/\w+/i;
@@ -54,6 +55,7 @@ class TikTok extends Instagram {
         date: o.date || '',
         sub: 'post',
         postId: String(o.id || ''),
+        mediaId: `${o.id}:${o.num || 0}`,
         postUrl: `https://www.tiktok.com/@${user}/${photoPost ? 'photo' : 'video'}/${o.id}`,
         thumb: kind === 'video'
           ? (o.video && (o.video.cover || o.video.originCover)) || ''
@@ -167,7 +169,7 @@ class TikTok extends Instagram {
       }
       return { file, kind: 'video', existed: false };
     } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
+      rmQuiet(tmp);
     }
   }
 

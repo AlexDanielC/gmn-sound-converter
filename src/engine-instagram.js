@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 const { spawn } = require('child_process');
-const { cleanTitle, safeFileName, downloadFile } = require('./engine');
+const { cleanTitle, safeFileName, downloadFile, track, rmQuiet } = require('./engine');
 
 const GDL_URL = 'https://github.com/gdl-org/builds/releases/latest/download/gallery-dl_windows.exe';
 const GDL_API = 'https://api.github.com/repos/gdl-org/builds/releases/latest';
@@ -113,7 +113,7 @@ function getBuffer(url) {
 
 function runProcess(exe, args, env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(exe, args, { env, windowsHide: true });
+    const child = track(spawn(exe, args, { env, windowsHide: true }));
     let out = '';
     let err = '';
     child.stdout.setEncoding('utf8');
@@ -206,6 +206,7 @@ class Instagram {
         highlight: o.highlight_title || '',
         postUrl: o.post_url || '',
         postId: String(o.post_id || o.post_shortcode || ''),
+        mediaId: String(o.media_id || o.shortcode || ''),
         thumb: o.display_url || '',
         width: o.width || 0,
         height: o.height || 0,
@@ -381,7 +382,7 @@ class Instagram {
       fs.renameSync(path.join(tmp, 'out.mp3'), file);
       return { file, kind: 'audio', existed: false };
     } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
+      rmQuiet(tmp);
     }
   }
 }

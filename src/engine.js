@@ -5,7 +5,41 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
+
+// ---------- Anularea ----------
+// Tot ce rulează acum (procese yt-dlp / gallery-dl / ffmpeg și descărcări directe) e ținut aici,
+// ca „Anulează” să poată opri totul deodată.
+const active = new Set();
+function track(x) {
+  active.add(x);
+  const off = () => active.delete(x);
+  if (x.once) x.once('close', off);
+  return x;
+}
+function cancelAll() {
+  for (const x of [...active]) {
+    try {
+      if (x.pid && process.platform === 'win32') {
+        // tot arborele de procese (yt-dlp pornește și ffmpeg), altfel fișierele rămân blocate
+        spawnSync('taskkill', ['/pid', String(x.pid), '/T', '/F'], { windowsHide: true });
+      } else if (x.kill) x.kill();
+      else if (x.destroy) x.destroy(new Error('Anulat'));
+    } catch {}
+  }
+  active.clear();
+}
+/** Șterge un folder temporar; dacă un proces abia oprit încă ține un fișier, mai încearcă de câteva ori. */
+function rmQuiet(dir) {
+  for (let i = 0; i < 10; i++) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    }
+  }
+}
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe';
@@ -88,7 +122,7 @@ function describe(info) {
 function downloadFile(url, dest, onProgress, redirects = 0) {
   return new Promise((resolve, reject) => {
     if (redirects > 8) return reject(new Error('Prea multe redirecționări'));
-    https
+    const req = https
       .get(url, { headers: { 'User-Agent': UA } }, (res) => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
           res.resume();
@@ -103,6 +137,10 @@ function downloadFile(url, dest, onProgress, redirects = 0) {
         let got = 0;
         const tmp = dest + '.part';
         const out = fs.createWriteStream(tmp);
+        const fail = (e) => {
+          out.destroy();
+          fs.rm(tmp, { force: true }, () => reject(e)); // fără fișiere pe jumătate
+        };
         res.on('data', (chunk) => {
           got += chunk.length;
           if (onProgress && total) onProgress(got / total);
@@ -112,10 +150,12 @@ function downloadFile(url, dest, onProgress, redirects = 0) {
           fs.renameSync(tmp, dest);
           resolve();
         }));
-        out.on('error', reject);
-        res.on('error', reject);
+        out.on('error', fail);
+        res.on('error', fail);
+        res.on('aborted', () => fail(new Error('Anulat')));
       })
       .on('error', reject);
+    track(req);
   });
 }
 
@@ -215,7 +255,7 @@ class Engine {
 
   run(args, { onLine } = {}) {
     return new Promise((resolve, reject) => {
-      const child = spawn(this.ytdlp, args, { env: this.env, windowsHide: true });
+      const child = track(spawn(this.ytdlp, args, { env: this.env, windowsHide: true }));
       let out = '';
       let err = '';
       let buf = '';
@@ -373,13 +413,13 @@ class Engine {
         },
       });
     } finally {
-      fs.rmSync(path.join(outDir, '.gmn-temp'), { recursive: true, force: true });
+      rmQuiet(path.join(outDir, '.gmn-temp'));
     }
     return { file, existed: false };
   }
 
   cancel() {
-    if (this._child && !this._child.killed) this._child.kill();
+    cancelAll();
   }
 }
 
@@ -397,4 +437,4 @@ function lastError(stderr) {
   return raw;
 }
 
-module.exports = { Engine, isYouTubeUrl, describe, cleanTitle, safeFileName, planDownload, downloadFile };
+module.exports = { Engine, isYouTubeUrl, describe, cleanTitle, safeFileName, planDownload, downloadFile, track, cancelAll, rmQuiet };

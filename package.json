@@ -11,7 +11,7 @@
     "start": "electron .",
     "capturi": "node scripts/capturi.js",
     "dist": "electron-builder --win nsis",
-    "test": "node scripts/test-migrare.js && node scripts/test-motor.js",
+    "test": "node scripts/test-migrare.js && node scripts/test-coada.js && node scripts/test-motor.js",
     "instaleaza": "node scripts/instaleaza.js"
   },
   "dependencies": {

@@ -70,22 +70,16 @@
       </div>
     </section>
 
-    <section class="job" id="job" hidden>
-      <div class="thumb"><img id="jobThumb" alt=""></div>
-      <div class="job-body">
-        <div class="job-title" id="jobTitle"></div>
-        <div class="job-meta" id="jobMeta"></div>
-        <div class="bar"><div class="bar-fill" id="jobBar"></div></div>
-        <div class="job-foot">
-          <span class="job-status" id="jobStatus"></span>
-          <span class="job-actions" id="jobActions" hidden>
-            <button type="button" class="ghost play" id="play">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Redă
-            </button>
-            <button type="button" class="ghost" id="showFile">Arată fișierul</button>
-          </span>
-        </div>
+    <section class="jobs-block" id="jobsBlock" hidden>
+      <div class="jobs-head">
+        <span class="jobs-title">Descărcări</span>
+        <span class="jobs-links">
+          <button type="button" class="link-btn" id="cancelAll" hidden>Anulează tot</button>
+          <button type="button" class="link-btn" id="clearHistory" hidden>Golește istoricul</button>
+        </span>
       </div>
+      <div class="jobs" id="jobs"></div>
+      <button type="button" class="link-btn jobs-more" id="jobsMore" hidden></button>
     </section>
 
     <section class="profile" id="profile" hidden>

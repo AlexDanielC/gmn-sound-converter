@@ -1,7 +1,7 @@
 // Procesul principal Electron: fereastra, setările, motorul și legătura cu interfața.
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, Menu, nativeImage, net } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -10,6 +10,8 @@ const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrar
 const { Instagram } = require('./instagram');
 const { Instagram: InstagramEngine, isInstagramUrl, baseName, fileNames } = require('./engine-instagram');
 const { TikTok, isTikTokUrl } = require('./engine-tiktok');
+const { Queue, youtubeKey } = require('./coada');
+const { cancelAll } = require('./engine');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
 const SELFTEST = process.env.GMN_SELFTEST || '';
@@ -150,19 +152,7 @@ async function waitEngine() {
   }
 }
 
-// ---------- Descărcarea ----------
-let busy = false;
-async function downloadItem(url, format, send) {
-  if (busy) throw new Error('O descărcare este deja în curs. Așteaptă să se termine.');
-  busy = true;
-  try {
-    if (isInstagramUrl(url)) return await downloadInstagram(url, format, send);
-    return await downloadYouTube(url, format, send);
-  } finally {
-    busy = false;
-  }
-}
-
+// ---------- Descărcarea (rulată de coadă, una câte una) ----------
 async function downloadYouTube(url, format, send) {
   const fmt = FORMATS[format];
   if (!fmt) throw new Error('Formatul ales nu este disponibil încă.');
@@ -228,15 +218,6 @@ async function igRetry(fn) {
   }
 }
 
-async function downloadInstagram(url, format, send) {
-  if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil pentru Instagram.');
-  const cookies = await igPrepare();
-  send({ stage: 'info' });
-  await waitEngine();
-  const items = await igRetry(() => igEngine.list(url, cookies));
-  return saveInstagram(items, format, cookies, send);
-}
-
 async function saveInstagram(items, format, cookies, send) {
   const first = items[0];
   const eng = engineFor(first.platform);
@@ -256,8 +237,9 @@ async function saveInstagram(items, format, cookies, send) {
     saveSettings();
   }
   const f0 = res.files[0];
-  send({ stage: 'done', folder: f0.kind, file: f0.file, existed: res.files.every((f) => f.existed), count: res.files.length });
-  return { file: f0.file };
+  const out = { folder: f0.kind, file: f0.file, existed: res.files.every((f) => f.existed), count: res.files.length };
+  send({ stage: 'done', ...out });
+  return out;
 }
 
 // ---------- Fereastra ----------
@@ -370,15 +352,107 @@ ipcMain.handle('state', () => ({
   settings: publicSettings(),
   engine: engineStatus,
 }));
-ipcMain.handle('download', async (e, url, format) => {
-  const send = (msg) => !e.sender.isDestroyed() && e.sender.send('job', msg);
-  try {
-    return { ok: true, ...(await downloadItem(String(url || '').trim(), String(format), send)) };
-  } catch (err) {
-    const message = err.message || 'A apărut o eroare.';
-    send({ stage: 'error', message });
-    return { ok: false, message };
+// ---------- Coada de descărcări ----------
+// O descărcare YouTube (link) sau elemente Instagram/TikTok deja citite (ids). Rulează pe rând.
+let queue;
+function setupQueue() {
+  queue = new Queue({
+    historyFile: path.join(app.getPath('userData'), 'istoric.json'),
+    cancel: cancelAll,
+    run: runJob,
+  });
+  queue.on('update', (j) => {
+    if (win && !win.isDestroyed()) win.webContents.send('queue', j);
+    taskbar();
+  });
+  queue.on('idle', () => {
+    taskbar();
+    // toate gata, iar fereastra nu e în față: iconița de pe taskbar clipește scurt
+    if (win && !win.isDestroyed() && !win.isFocused() && queue.jobs.some((j) => j.state === 'done')) win.flashFrame(true);
+  });
+}
+
+// Progresul descărcării în curs, pe iconița din taskbar.
+function taskbar() {
+  if (!win || win.isDestroyed()) return;
+  const r = queue.running;
+  if (!r) return win.setProgressBar(-1);
+  const p = r.progress || {};
+  if (p.stage === 'download' && p.percent > 0) win.setProgressBar(Math.min(1, p.percent));
+  else win.setProgressBar(2); // fără procent (citire, conversie): bara „în lucru”
+}
+
+async function runJob(job, update) {
+  // mesajele motoarelor → cardul din listă
+  const send = (m) => {
+    if (m.stage === 'meta') {
+      update({
+        title: m.meta.fileBase, channel: m.meta.channel, duration: m.meta.duration, summary: m.meta.summary,
+        thumb: m.meta.thumbnail || job.thumb, choice: m.choice, progress: { stage: 'meta' },
+      });
+    } else if (m.stage !== 'done') update({ progress: m });
+  };
+  let res;
+  if (job.platform === 'youtube') {
+    const fmt = FORMATS[job.format];
+    res = await downloadYouTube(job.url, job.format, send);
+    res = { ...res, folder: fmt.folder };
+  } else {
+    const items = (job.ids || []).map((id) => profileItems.get(String(id))).filter(Boolean);
+    if (!items.length) throw new Error('Elementele nu mai sunt disponibile. Deschide din nou postarea.');
+    const cookies = await prepare(job.platform);
+    await waitEngine();
+    res = await saveInstagram(items, job.format, cookies, send);
   }
+  shrinkThumb(job); // miniatura mică pentru istoric, în fundal
+  return res;
+}
+
+// Miniatura din istoric: 160 px, păstrată în istoric ca imagine mică (adresele Instagram/TikTok expiră).
+async function shrinkThumb(job) {
+  const src = job.thumb;
+  if (!src || /^data:image\/jpeg;base64,.{0,20000}$/.test(src)) return;
+  try {
+    let img;
+    if (src.startsWith('data:')) img = nativeImage.createFromDataURL(src);
+    else {
+      const r = await net.fetch(src);
+      img = nativeImage.createFromBuffer(Buffer.from(await r.arrayBuffer()));
+    }
+    if (img.isEmpty()) return;
+    const small = 'data:image/jpeg;base64,' + img.resize({ width: 160 }).toJPEG(75).toString('base64');
+    queue.patchHistory(job.id, { thumb: small });
+  } catch {}
+}
+
+ipcMain.handle('queue-state', () => queue.snapshot());
+// YouTube: un link (sau mai multe, lipite deodată) intră în coadă
+ipcMain.handle('queue-add', (e, url, format) => result(async () => {
+  const link = String(url || '').trim();
+  if (!isYouTubeUrl(link)) throw new Error('Linkul nu pare să fie un clip YouTube.');
+  if (!FORMATS[format]) throw new Error('Formatul ales nu este disponibil.');
+  return { job: queue.add({ platform: 'youtube', format, url: link, title: link, keys: [youtubeKey(link)] }) };
+}));
+// Instagram / TikTok: elementele alese din previzualizare sau din profil
+ipcMain.handle('queue-items', (e, ids, format) => result(async () => {
+  const list = (Array.isArray(ids) ? ids : []).map(String);
+  const items = list.map((id) => profileItems.get(id)).filter(Boolean);
+  if (!items.length) throw new Error('Elementele nu mai sunt disponibile. Deschide din nou postarea.');
+  if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil.');
+  const first = items[0];
+  return {
+    job: queue.add({
+      platform: first.platform || 'instagram', format, ids: list, keys: itemKeys(items),
+      title: first.saveName || baseName(first), channel: '@' + first.username, thumb: first.thumb,
+      summary: InstagramEngine.summary(items.filter((i) => i.kind !== 'audio')),
+    }),
+  };
+}));
+ipcMain.handle('queue-cancel', (e, id) => queue.cancel(String(id)));
+ipcMain.handle('queue-cancel-all', () => queue.cancelAll());
+ipcMain.handle('history-clear', () => {
+  queue.clearHistory();
+  return queue.snapshot();
 });
 // Preferințe mici, ținute minte: tema, platforma și formatul alese.
 ipcMain.handle('set-pref', (e, key, value) => {
@@ -428,6 +502,8 @@ ipcMain.handle('play-file', (e, file) => {
   const f = ownFile(file);
   return f ? shell.openPath(f) : 'Fișierul nu mai există.';
 });
+// Istoricul: care fișiere mai există (pentru „Fișierul nu mai există”).
+ipcMain.handle('files-exist', (e, files) => (Array.isArray(files) ? files.slice(0, 300).map((x) => !!x && fs.existsSync(String(x))) : []));
 ipcMain.handle('read-clipboard', () => clipboard.readText());
 
 // ---------- Contul de Instagram ----------
@@ -471,6 +547,15 @@ ipcMain.handle('ig-profile', (e, username, platform) => result(async () => {
 // story-uri câte unul, postări și momente evidențiate câte un grup (carusel, moment).
 // Fiecare grup duce și adresele pentru previzualizare (poza mare, clipul).
 const mediaNames = new Map(); // adresa pozei/clipului → numele propus la „Salvează ca…”
+// Cheile pentru „Ai mai descărcat…”: postarea întreagă; story-urile și momentele, fiecare element separat.
+function itemKeys(items) {
+  const keys = items.map((it) => {
+    const p = it.platform || 'instagram';
+    if (it.sub === 'stories' || it.sub === 'highlights') return `${p}:m${it.mediaId}`;
+    return `${p}:p${it.postId}`;
+  });
+  return [...new Set(keys)];
+}
 function pack(items, which) {
   const names = fileNames(items);
   const groups = new Map();
@@ -485,12 +570,14 @@ function pack(items, which) {
         title: which === 'highlights' ? it.highlight : '', date: it.date });
     }
     const g = groups.get(key);
+    (g.raw ||= []).push(it);
     g.ids.push(id); // toate id-urile, inclusiv melodia (pentru „Doar sunetul”)
     if (it.kind === 'audio') return; // melodia postărilor cu poze nu se arată, se descarcă doar ca „Doar sunetul”
     g.items.push({ id, kind: it.kind, src: it.url, poster: it.thumb, platform: it.platform || 'instagram' });
     if (it.kind === 'video') g.video = true;
   });
-  return [...groups.values()];
+  // descărcate deja (istoric sau coadă)? → bifa pe miniatură și informarea din previzualizare
+  return [...groups.values()].map(({ raw, ...g }) => ({ ...g, prev: queue ? queue.findPrevious(itemKeys(raw), null) : null }));
 }
 ipcMain.handle('ig-section', (e, username, which, page, platform) => result(async () => {
   const user = cleanUser(username);
@@ -513,7 +600,7 @@ ipcMain.handle('ig-read', (e, url) => result(async () => {
   // un link = o singură postare (sau toate story-urile din el)
   const all = tiles.flatMap((t) => t.items);
   const ids = tiles.flatMap((t) => t.ids); // include și melodia (pentru „Doar sunetul”)
-  return { post: { ...tiles[0], ids, items: all, summary: InstagramEngine.summary(items.filter((i) => i.kind !== 'audio')) } };
+  return { post: { ...tiles[0], ids, items: all, prev: tiles.map((t) => t.prev).find(Boolean) || null, summary: InstagramEngine.summary(items.filter((i) => i.kind !== 'audio')) } };
 }));
 
 // TikTok: adresa unui clip pentru previzualizare. Serverele TikTok cer biletul primit la citire, identificarea
@@ -541,29 +628,6 @@ function setupTikTokHeaders(ses) {
     cb({ requestHeaders: h });
   });
 }
-ipcMain.handle('ig-download', async (e, ids, format) => {
-  const send = (msg) => !e.sender.isDestroyed() && e.sender.send('job', msg);
-  try {
-    const items = (Array.isArray(ids) ? ids : []).map((id) => profileItems.get(String(id))).filter(Boolean);
-    if (!items.length) throw new Error('Elementele nu mai sunt disponibile. Deschide din nou profilul.');
-    if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil.');
-    if (busy) throw new Error('O descărcare este deja în curs. Așteaptă să se termine.');
-    busy = true;
-    try {
-      const cookies = await prepare(items[0].platform);
-      send({ stage: 'info' });
-      await waitEngine();
-      return { ok: true, ...(await saveInstagram(items, format, cookies, send)) };
-    } finally {
-      busy = false;
-    }
-  } catch (err) {
-    const message = err.message || 'A apărut o eroare.';
-    send({ stage: 'error', message });
-    return { ok: false, message };
-  }
-});
-
 // ---------- Ghidul în aplicație ----------
 // GHID_UTILIZARE.md, transformat o singură dată în HTML: fără internet, capturile incluse în pagină,
 // titlurile au ancore (pentru cuprins), iar legăturile externe devin text simplu (aplicația nu deschide linkuri din ghid).
@@ -612,7 +676,7 @@ async function selfTest() {
   if (dir) settings.folders = { audio: dir, video: dir, photo: dir };
   if (process.env.GMN_SELFTEST_QUALITY) settings.quality = process.env.GMN_SELFTEST_QUALITY;
   startEngine();
-  const res = await downloadItem(SELFTEST, process.env.GMN_SELFTEST_FORMAT || 'mp3', (m) => {
+  const res = await downloadYouTube(SELFTEST, process.env.GMN_SELFTEST_FORMAT || 'mp3', (m) => {
     if (m.stage !== 'download') console.log('job:', JSON.stringify(m));
   });
   console.log('motor:', JSON.stringify(engineStatus));
@@ -628,6 +692,7 @@ app.whenReady().then(() => {
     }
   }
   loadSettings();
+  setupQueue();
   if (SELFTEST) {
     return selfTest().then(() => app.exit(0), (e) => {
       console.error('EROARE:', e.message);
@@ -644,4 +709,4 @@ app.on('second-instance', () => {
   }
 });
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => engine && engine.cancel());
+app.on('before-quit', () => cancelAll());
