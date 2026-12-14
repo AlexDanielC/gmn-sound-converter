@@ -1,5 +1,20 @@
 # Istoricul versiunilor
 
+## v0.7.0 – 15.12.2026 · Coada de descărcări, istoricul
+- **Coada de descărcări**: poți adăuga linkuri cât timp se descarcă altceva. Se descarcă pe rând, una câte una.
+  - Poți lipi **mai multe linkuri YouTube deodată** (copiate împreună, pe rânduri sau separate prin spațiu).
+  - **Descarcă** din previzualizarea Instagram/TikTok intră în aceeași coadă; poți deschide alt link între timp.
+- **Anulare**: ✕ pe fiecare card. Cea în curs se oprește, iar fișierul neterminat se șterge. **Anulează tot** apare când sunt mai mult de 2.
+- **Istoricul**: aplicația ține minte ultimele 200 de descărcări, și după repornire.
+  - În listă se văd ultimele 5; restul, la **Vezi tot**.
+  - Dacă un fișier a fost mutat sau șters, cardul spune **„Fișierul nu mai există”**.
+  - **Golește istoricul** șterge doar lista, nu și fișierele.
+- **„Ai mai descărcat piesa asta pe … (MP3)”**: o informare pe card când pui din nou ceva descărcat deja. Nu oprește descărcarea.
+  La Instagram și TikTok, postările descărcate deja au bifa ✓ în grila contului, iar previzualizarea spune când le-ai descărcat.
+- **Linkul copiat** apare singur în câmp când revii în aplicație (doar dacă e gol). Se descarcă numai după ce apeși săgeata.
+- **Link tras cu mouse-ul** din browser în fereastră: YouTube începe direct, Instagram și TikTok se deschid în previzualizare.
+- **Taskbar**: progresul apare pe iconița aplicației; când totul e gata și lucrezi în altă fereastră, iconița clipește.
+
 ## v0.6.0 – 15.12.2026 · TikTok, poza de profil
 - **Fila TikTok funcționează**, fără cont. Merge la fel ca Instagram:
   - din link (clipuri, postări cu poze, linkuri scurte `vm.tiktok.com`) sau după numele contului (fila **Postări**);

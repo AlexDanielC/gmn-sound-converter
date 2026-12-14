@@ -1,8 +1,8 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.6.0 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
+*Versiunea 0.7.0 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
 
-**Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Numele fișierelor](#5-numele-fișierelor) · [Unde se salvează](#6-unde-se-salvează-fișierele) · [Tema](#7-tema-deschisă-și-tema-întunecată) · [Instagram](#8-instagram) · [TikTok](#9-tiktok) · [Calitatea](#10-despre-calitate) · [Probleme](#11-când-ceva-nu-merge)
+**Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Coada și istoricul](#5-mai-multe-descărcări-coada-și-istoricul) · [Numele fișierelor](#6-numele-fișierelor) · [Unde se salvează](#7-unde-se-salvează-fișierele) · [Tema](#8-tema-deschisă-și-tema-întunecată) · [Instagram](#9-instagram) · [TikTok](#10-tiktok) · [Calitatea](#11-despre-calitate) · [Probleme](#12-când-ceva-nu-merge)
 
 ## 1. Instalarea (o singură dată)
 1. Deschide linkul primit: **https://github.com/AlexDanielC/gmn-sound-converter/releases/latest**
@@ -24,7 +24,7 @@ De sus în jos:
 - **Platforma**: YouTube, Instagram sau TikTok. Când lipești un link, fila potrivită se alege singură.
 - **Câmpul pentru link**, cu butonul **Lipește**.
 - **Ce vrei să descarci?**: formatul (pe YouTube: Audio MP3, Video MP4 sau Audio original; pe Instagram și TikTok: Postarea întreagă sau Doar sunetul). Îl alegi o dată și aplicația îl ține minte.
-- Sub formate apare **cardul descărcării**, cu progresul și butoanele de la final.
+- Sub formate apare lista **Descărcări**: cea în curs, cele care așteaptă și ultimele descărcări (istoricul).
 - **Jos de tot, Salvează în**: folderul în care ajung fișierele, cu butonul **Schimbă folderul**.
 
 ## 3. Descărcarea unei piese în MP3
@@ -34,7 +34,7 @@ De sus în jos:
 
    ![Link lipit](docs/capturi/link.png)
 
-3. Apasă **săgeata** (sau tasta **Enter**). Sub formate apare cardul, cu coperta, titlul și progresul:
+3. Apasă **săgeata** (sau tasta **Enter**). Sub formate, în lista **Descărcări**, apare cardul, cu coperta, titlul și progresul:
 
    ![Descărcare în curs](docs/capturi/descarcare.png)
 
@@ -58,24 +58,49 @@ De sus în jos:
 - **Audio original** salvează sunetul exact cum e pe YouTube, ca fișier **M4A**, fără nicio conversie, cu copertă și titlu.
   Merge în orice player, inclusiv pe iPhone și în iTunes.
 
-## 5. Numele fișierelor
+## 5. Mai multe descărcări: coada și istoricul
+![Coada de descărcări](docs/capturi/coada.png)
+
+- **Nu trebuie să aștepți.** Lipește linkul următor și apasă săgeata cât timp se descarcă altceva.
+  Descărcările se fac **pe rând, una câte una**; cele care așteaptă apar sub cea în curs.
+- **Mai multe linkuri deodată**: copiază mai multe linkuri de YouTube (de exemplu dintr-un mesaj) și lipește-le în câmp. Intră toate în coadă.
+- **Instagram și TikTok**: butonul **Descarcă** din previzualizare pune postarea în aceeași coadă. Poți închide previzualizarea și deschide alt link.
+- **Anulare**: ✕ din dreapta cardului. Descărcarea în curs se oprește, iar fișierul neterminat se șterge.
+  Când sunt mai mult de 2 în listă, apare și **Anulează tot**.
+- **„Ai mai descărcat piesa asta pe … (MP3)”**: dacă pui din nou ceva ce ai descărcat deja, cardul îți spune când și în ce format.
+  E doar o informare: descărcarea merge mai departe. La Instagram și TikTok, postările descărcate deja au bifa ✓ în grila contului.
+
+**Istoricul**
+- Aplicația ține minte ultimele **200** de descărcări, și după ce o închizi.
+- În listă se văd ultimele 5. Restul apar cu **Vezi tot**.
+- **Redă** și **Arată fișierul** merg și pe descărcările mai vechi. Dacă ai mutat sau ai șters fișierul, cardul spune **„Fișierul nu mai există”**.
+- **Golește istoricul** (sus, în dreapta listei) șterge doar lista. Fișierele rămân unde sunt.
+
+**Scurtături**
+- **Linkul copiat apare singur.** Copiezi un link în browser și revii în aplicație: dacă câmpul e gol, linkul e deja acolo.
+  Nu se descarcă nimic până nu apeși săgeata.
+- **Trage linkul în fereastră.** Prinde linkul (sau adresa din bara browserului) cu mouse-ul și lasă-l oriunde în aplicație.
+  De pe YouTube începe direct descărcarea; Instagram și TikTok se deschid în previzualizare.
+- **Pe taskbar**, iconița aplicației arată progresul. Când totul e gata și lucrezi în altă fereastră, iconița clipește.
+
+## 6. Numele fișierelor
 - **Muzică**: `Artist - Titlu`, de exemplu `Inna - Flashbacks.mp3`.
 - **Restul clipurilor** (filme, vloguri, rețete, tutoriale): doar titlul, de exemplu `Cum faci cozonac pufos.mp4`.
 - Din nume se scot automat adaosurile care nu țin de el: „(Official Video)”, „Lyrics”, „4K”, „60fps”, emoji și hashtag-uri (#shorts).
 
-## 6. Unde se salvează fișierele
+## 7. Unde se salvează fișierele
 - Implicit, pe Desktop, în folderul **GMN Sound Converter**, cu câte un subfolder pentru fiecare tip: **Audio** (muzică), **Video** (clipuri) și **Poze**.
 - Secțiunea **Salvează în**, din partea de jos a ferestrei, arată mereu folderul pentru formatul ales.
   La **Postarea întreagă** de pe Instagram și TikTok apar două rânduri: **Clipurile** și **Pozele**.
   - **Clic pe cale**: se deschide folderul.
   - **Schimbă folderul**: alegi alt loc. Alegerea e ținută minte.
 
-## 7. Tema deschisă și tema întunecată
+## 8. Tema deschisă și tema întunecată
 Aplicația pornește cu **tema deschisă**. Pentru tema întunecată apasă ☾, sus, în dreapta. Alegerea e ținută minte.
 
 ![Tema întunecată](docs/capturi/gol-dark.png)
 
-## 8. Instagram
+## 9. Instagram
 La Instagram, aplicația **nu descarcă nimic automat**: întâi îți arată pozele și clipurile, iar tu alegi ce salvezi.
 
 ### Conectarea (o singură dată)
@@ -126,7 +151,7 @@ iar **Mai multe** încarcă următoarele postări sau momente. Ce ai descărcat 
   între cererile către Instagram, ca să nu atragă atenția asupra contului.
 - **Conturile private** se văd doar dacă contul tău le urmărește.
 
-## 9. TikTok
+## 10. TikTok
 Funcționează exact ca Instagram, dar **fără cont**: TikTok arată liber conținutul public.
 
 ![TikTok](docs/capturi/tiktok.png)
@@ -144,12 +169,12 @@ Funcționează exact ca Instagram, dar **fără cont**: TikTok arată liber con�
   convertit la 320 kbps ar fi doar mai mare, nu mai bun. La postările cu poze se descarcă melodia lor.
 - Prin **Salvează ca…**, clipurile sunt la 540p (varianta deja compatibilă). 1080p iese doar prin **Descarcă clipul**.
 
-## 10. Despre calitate
+## 11. Despre calitate
 - **MP3 320 kbps** e cea mai mare calitate a formatului MP3 și merge pe orice dispozitiv.
 - YouTube păstrează sunetul la aproximativ 128–256 kbps. Un MP3 320 nu poate suna mai bine decât sursa.
   Pentru sunetul exact al sursei, alege **Audio original** (M4A).
 
-## 11. Când ceva nu merge
+## 12. Când ceva nu merge
 | Mesaj | Ce faci |
 |---|---|
 | „Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.” | Copiază din nou linkul (din bara browserului sau din „Distribuie”). |
@@ -165,5 +190,5 @@ Funcționează exact ca Instagram, dar **fără cont**: TikTok arată liber con�
 iar componenta trebuie ținută la zi ca descărcarea să meargă în continuare. Aplicația o actualizează singură la fiecare pornire, fără să faci nimic.
 Pentru Instagram există o a doua componentă (gallery-dl), verificată o dată pe săptămână și imediat după o eroare neclară.
 
-## 12. Notă legală
+## 13. Notă legală
 Descarcă doar conținut propriu, conținut liber de drepturi sau conținut pentru care ai permisiunea autorului.

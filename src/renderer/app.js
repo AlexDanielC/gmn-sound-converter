@@ -256,8 +256,18 @@ function note(text, isError = false) {
 }
 
 ui.url.addEventListener('input', onLinkChanged);
+// Mai multe linkuri copiate pe rânduri separate: câmpul are un singur rând, așa că rândurile devin spații
+// (altfel linkurile s-ar lipi unul de altul).
+const oneLine = (t) => t.trim().replace(/\s+/g, ' ');
+ui.url.addEventListener('paste', (e) => {
+  const text = e.clipboardData.getData('text');
+  if (!/[\r\n]/.test(text.trim())) return;
+  e.preventDefault();
+  ui.url.setRangeText(oneLine(text), ui.url.selectionStart, ui.url.selectionEnd, 'end');
+  onLinkChanged();
+});
 ui.paste.addEventListener('click', async () => {
-  const text = (await api.readClipboard()).trim();
+  const text = oneLine(await api.readClipboard());
   if (!text) return note('Nu ai nimic copiat. Copiază linkul și apasă din nou „Lipește”.', true);
   usedLinks.add(text);
   ui.url.value = text;
@@ -1055,6 +1065,10 @@ if (api.captureMode) {
       return renderJobs();
     }
     if (name === 'descarcare') {
+      live.set('j1', { ...zoo, id: 'j1', format: 'mp3', choice: {}, state: 'running', progress: { stage: 'download', percent: 0.62, speed: 3.4 * 1048576, eta: 4 } });
+      return renderJobs();
+    }
+    if (name === 'coada') {
       history = old;
       live.set('j1', { ...zoo, id: 'j1', format: 'mp3', choice: {}, state: 'running', progress: { stage: 'download', percent: 0.62, speed: 3.4 * 1048576, eta: 4 } });
       live.set('j2', { ...bunny, id: 'j2', format: 'mp4', choice: { height: 1080, fps: 60, size: 292e6 }, state: 'waiting', dup: { date: old[0].doneAt, format: 'mp4' } });
