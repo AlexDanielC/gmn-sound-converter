@@ -259,6 +259,7 @@ ui.url.addEventListener('input', onLinkChanged);
 ui.paste.addEventListener('click', async () => {
   const text = (await api.readClipboard()).trim();
   if (!text) return note('Nu ai nimic copiat. Copiază linkul și apasă din nou „Lipește”.', true);
+  usedLinks.add(text);
   ui.url.value = text;
   onLinkChanged();
   if (!detectPlatform(text)) note('Textul copiat nu pare să fie un link de pe YouTube, TikTok sau Instagram.', true);
@@ -553,6 +554,38 @@ async function startDownload() {
 
 ui.form.addEventListener('submit', (e) => {
   e.preventDefault();
+  usedLinks.add(ui.url.value.trim());
+  startDownload();
+});
+
+// Link copiat: când revii în aplicație și câmpul e gol, linkul apare singur în câmp – descarci doar dacă apeși săgeata.
+const usedLinks = new Set(); // linkuri deja puse în câmp sau trimise (nu le mai punem a doua oară)
+window.addEventListener('focus', async () => {
+  fileExists.clear(); // poate între timp s-au mutat fișiere
+  renderJobs();
+  if (api.captureMode || ui.url.value.trim() || ui.viewer.open || ui.guide.open) return;
+  const text = (await api.readClipboard()).trim();
+  if (!text || /\s/.test(text) || usedLinks.has(text) || !detectPlatform(text) || ui.url.value.trim()) return;
+  usedLinks.add(text);
+  ui.url.value = text;
+  onLinkChanged();
+  note('Am pus în câmp linkul copiat – apasă săgeata ca să-l descarci.');
+});
+
+// Link tras cu mouse-ul în fereastră (din browser): YouTube intră direct în coadă, Instagram/TikTok se deschid în previzualizare.
+document.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+});
+document.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const text = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').split(/\r?\n/).filter((l) => l && !l.startsWith('#'))[0];
+  if (!text) return;
+  if (!detectPlatform(text.trim())) return note('Linkul tras nu pare să fie de pe YouTube, TikTok sau Instagram.', true);
+  if (ui.viewer.open) ui.viewer.close();
+  usedLinks.add(text.trim());
+  ui.url.value = text.trim();
+  onLinkChanged();
   startDownload();
 });
 

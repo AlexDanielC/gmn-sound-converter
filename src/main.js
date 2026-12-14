@@ -304,6 +304,10 @@ function createWindow() {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  // Un link tras în fereastră nu deschide pagina în aplicație (îl preia câmpul de link).
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // Iconița din taskbar nu mai clipește când revii în aplicație.
+  win.on('focus', () => win.flashFrame(false));
   if (CAPTURE_DIR) win.webContents.once('did-finish-load', () => runCaptures().catch((e) => {
     console.error(e);
     app.exit(1);
