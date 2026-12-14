@@ -1,0 +1,55 @@
+# YouTube Converter GMNSound – planul proiectului
+
+> Document viu: se actualizează la fiecare decizie. Nicio etapă nu începe fără acordul lui Alex.
+
+## 1. Ideea
+O aplicație desktop pentru Windows, foarte simplă, care descarcă muzică și clipuri de pe YouTube **la cea mai înaltă calitate**:
+fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium, în identitatea vizuală **GMN Sound**.
+
+## 2. Decizii luate (14.12.2026)
+| Subiect | Decizie |
+|---|---|
+| Platformă | **Aplicație desktop Windows**, instalată local, cu scurtătură pe Desktop. Fără server. |
+| Depozit GitHub | **Public**: `AlexDanielC/youtube-converter-gmnsound` |
+| Formate | **MP4** la rezoluția maximă disponibilă · **MP3 320 kbps** · **Original** (M4A/Opus, exact sursa, fără reconversie) |
+| Limbă | **Română** |
+| Identitate vizuală | `Desktop\GMN-Sound-Brand-Kit` (logo, culori Ink #0B0B0D / White / Graphite #6E6E73 / Fog #F2F2F3, font Jost) |
+
+## 3. Cum funcționează (fluxul propus)
+1. **Copiezi un link YouTube** (oriunde: browser, WhatsApp…) → aplicația îl detectează singură.
+2. Apare **cardul piesei**: copertă, titlu, canal, durată + butoanele mari **MP3**, **MP4** și **Original**.
+3. **Un clic** → descărcarea pornește în coadă, cu progres; la final „Deschide folderul”.
+- Alternative: **„Lipește linkul”** (câmpul clasic) și **tragerea linkului** în fereastră.
+- Fișierele merg direct în folderul ales o singură dată (fără întrebări la fiecare descărcare).
+
+## 4. Tehnic (decizia dezvoltării)
+- Motorul: **yt-dlp** (extragerea celor mai bune fluxuri) + **ffmpeg** (îmbinarea video+audio, conversia MP3, coperta și etichetele piesei).
+- Interfața: aplicație desktop (Electron sau Tauri – se alege la etapa 1, cu argumente).
+- Calitate: video = cel mai bun flux disponibil (1080p / 4K / 8K) + cel mai bun audio; MP3 = 320 kbps CBR, cu copertă și titlu/artist în fișier.
+- Notă onestă: YouTube păstrează audio la ~160 kbps (Opus) / 256 kbps (AAC). MP3 320 nu adaugă calitate peste sursă – de aceea există și „Original”.
+
+## 5. Etapele (propuse – fiecare se discută înainte)
+| Versiune | Etapă |
+|---|---|
+| v0.1.0 | Scheletul aplicației: fereastra cu logo-ul GMN Sound, „Lipește linkul”, o descărcare MP3 funcțională |
+| v0.2.0 | MP4 la rezoluția maximă + „Original”; alegerea folderului |
+| v0.3.0 | Detectarea automată a linkului copiat + cardul piesei (copertă, titlu, durată) |
+| v0.4.0 | Coada de descărcări, progres, anulare, istoricul descărcărilor |
+| v0.5.0 | Design premium final (animații, temă întunecată/deschisă), tragerea linkului în fereastră |
+| v0.6.0 | Playlisturi (opțional), actualizarea automată a motorului yt-dlp |
+| v1.0.0 | Instalare cu scurtătură, ghidul complet cu capturi, testare finală |
+| final | **Montajul before/after** cu procesul de dezvoltare (ca la „Eu Știu!”) |
+
+## 6. Documentație (de la început)
+- `CHANGELOG.md` – istoricul versiunilor.
+- `GHID_UTILIZARE.md` – ghidul de utilizare, cu **capturi refăcute automat** la fiecare versiune (`docs/capturi/`).
+- `CLAUDE.md` – regulile proiectului pentru Claude.
+- Capturi „before” păstrate la fiecare etapă, pentru montajul final.
+
+## 7. De stabilit pe parcurs
+- Electron vs. Tauri (mărimea aplicației vs. simplitate) – etapa 1.
+- Folderul implicit de salvare (ex. `Muzică\GMN Sound`) și numele fișierelor (ex. „Artist - Titlu.mp3”).
+- Culoarea de accent (brand kit-ul e alb-negru) și tema implicită.
+- Montajul „Eu Știu!”: unde e și cum a fost făcut, ca să păstrăm stilul.
+- Numele public: „YouTube” e marcă înregistrată – la distribuire publică, poate „GMN Sound Converter”.
+- Legal: descărcarea e permisă pentru conținutul propriu sau liber de drepturi – notă în ghid.
