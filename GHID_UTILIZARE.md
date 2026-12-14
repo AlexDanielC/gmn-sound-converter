@@ -1,12 +1,12 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.2.0 · capturile se refac automat la fiecare versiune*
+*Versiunea 0.2.1 · capturile se refac automat la fiecare versiune*
 
 ## 1. Instalarea (o singură dată)
 1. Deschide linkul primit: **https://github.com/AlexDanielC/youtube-converter-gmnsound/releases/latest**
-   și descarcă fișierul **`GMNSound-YT-Converter-Setup-….exe`** din secțiunea *Assets*.
+   și descarcă fișierul **`GMN-Sound-Converter-Setup-….exe`** din secțiunea *Assets*.
 2. Deschide-l cu dublu clic. Instalarea durează câteva secunde, nu cere parolă de administrator și pornește aplicația la final.
-3. Pe Desktop apare scurtătura **GMNSound YT Converter**.
+3. Pe Desktop apare scurtătura **GMN Sound Converter**.
 
 > **„Windows a protejat computerul”?** Mesajul apare pentru că aplicația e nouă și nu are încă semnătură digitală
 > (o semnătură costă anual). Apasă **„Mai multe informații” → „Rulează oricum”**. Mesajul apare doar la instalare.
@@ -43,7 +43,7 @@ De sus în jos:
 - Dacă piesa e deja în folder, aplicația nu o mai descarcă și îți spune asta.
 
 ## 4. Unde se salvează fișierele
-- Implicit, pe Desktop, în folderul **GMNSound YT Converter**, cu câte un subfolder pentru fiecare tip: **Audio** (muzică), **Video** (clipuri) și **Poze**.
+- Implicit, pe Desktop, în folderul **GMN Sound Converter**, cu câte un subfolder pentru fiecare tip: **Audio** (muzică), **Video** (clipuri) și **Poze**.
 - Secțiunea **Salvează în** arată mereu folderul pentru formatul ales.
   - **Clic pe cale**: se deschide folderul.
   - **Schimbă folderul**: alegi alt loc. Alegerea e ținută minte.

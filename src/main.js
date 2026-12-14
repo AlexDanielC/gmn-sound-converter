@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Engine, isYouTubeUrl } = require('./engine');
+const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrare');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
 const SELFTEST = process.env.GMN_SELFTEST || '';
@@ -28,8 +29,8 @@ const THEMES = {
 const KINDS = { audio: 'Audio', video: 'Video', photo: 'Poze' };
 
 const settingsFile = () => path.join(app.getPath('userData'), 'setari.json');
-function defaultSettings() {
-  const root = path.join(app.getPath('desktop'), 'GMNSound YT Converter');
+function defaultSettings(name = NEW_NAME) {
+  const root = path.join(app.getPath('desktop'), name);
   return {
     folders: Object.fromEntries(Object.entries(KINDS).map(([k, name]) => [k, path.join(root, name)])),
     folderChosen: false, // a ales utilizatorul măcar o dată folderul? (altfel îi arătăm indicația)
@@ -52,7 +53,16 @@ function loadSettings() {
     delete s.videoDir;
     delete s.lastUpdateCheck;
   }
-  settings = { ...d, ...s, folders: { ...d.folders, ...s.folders }, formats: { ...d.formats, ...s.formats } };
+  // Până la v0.2.0 aplicația se numea „GMNSound YT Converter”: folderele nesalvate în setări erau cele implicite
+  // de atunci, iar migrateFolders le mută (cu tot cu fișiere) la numele nou. Pentru un utilizator nou nu mută nimic.
+  const migrate = !CAPTURE_DIR && !SELFTEST;
+  const base = migrate ? defaultSettings(OLD_NAME).folders : d.folders;
+  settings = { ...d, ...s, folders: { ...base, ...s.folders }, formats: { ...d.formats, ...s.formats } };
+  if (migrate) {
+    const before = JSON.stringify(settings.folders);
+    settings.folders = migrateFolders(settings.folders, app.getPath('desktop'));
+    if (JSON.stringify(settings.folders) !== before) saveSettings();
+  }
 }
 function saveSettings() {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
@@ -150,7 +160,7 @@ function createWindow() {
     minHeight: 620,
     show: false,
     backgroundColor: t.bg,
-    title: 'GMNSound YT Converter',
+    title: NEW_NAME,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: t.bg, symbolColor: t.symbols, height: 44 },
@@ -284,6 +294,13 @@ async function selfTest() {
 }
 
 app.whenReady().then(() => {
+  if (!CAPTURE_DIR && !SELFTEST) {
+    try {
+      migrateProfile(path.join(app.getPath('appData'), OLD_NAME), app.getPath('userData'));
+    } catch (e) {
+      console.error('Mutarea setărilor vechi nu a reușit:', e.message);
+    }
+  }
   loadSettings();
   if (SELFTEST) {
     return selfTest().then(() => app.exit(0), (e) => {

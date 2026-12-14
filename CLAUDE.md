@@ -1,6 +1,6 @@
-# CLAUDE.md – YouTube Converter GMNSound
+# CLAUDE.md – GMN Sound Converter
 
-Aplicație desktop Windows (română) pentru descărcarea de pe YouTube la calitate maximă: MP3 320, Original (M4A/Opus), MP4 la rezoluția maximă.
+Aplicație desktop Windows + macOS (română), **GMN Sound Converter**: descarcă de pe YouTube, TikTok și Instagram la calitate maximă (MP3 320, Original, MP4, poze). Locală, fără server.
 Planul și deciziile: `PLAN.md` (se citește la începutul fiecărei sesiuni).
 
 ## Mod de lucru (obligatoriu)

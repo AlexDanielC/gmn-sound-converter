@@ -70,7 +70,7 @@ function downloadFile(url, dest, onProgress, redirects = 0) {
   return new Promise((resolve, reject) => {
     if (redirects > 8) return reject(new Error('Prea multe redirecționări'));
     https
-      .get(url, { headers: { 'User-Agent': 'GMNSound-YT-Converter' } }, (res) => {
+      .get(url, { headers: { 'User-Agent': 'GMN-Sound-Converter' } }, (res) => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
           res.resume();
           const next = new URL(res.headers.location, url).toString();

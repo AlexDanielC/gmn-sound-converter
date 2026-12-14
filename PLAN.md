@@ -1,4 +1,4 @@
-# YouTube Converter GMNSound – planul proiectului
+# GMN Sound Converter – planul proiectului
 
 > Document viu: se actualizează la fiecare decizie. Nicio etapă nu începe fără acordul lui Alex.
 
@@ -15,11 +15,12 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | Limbă | **Română** |
 | Identitate vizuală | `Desktop\GMN-Sound-Brand-Kit` (logo-primary white/black, culori Ink #0B0B0D / White / Graphite #6E6E73 / Fog #F2F2F3, font Jost) |
 | Culoare de accent | **Ambră caldă `#E3A93B`** pe fond Ink – aleasă de Claude, se poate schimba oricând |
-| Folder de salvare | Implicit **`Desktop\GMNSound YT Converter`**; **Audio, Video și Poze separat, schimbabile oricând** din secțiunea „Salvează în” (vizibilă, cu indicație la prima folosire) |
+| Folder de salvare | Implicit **`Desktop\GMN Sound Converter`**; **Audio, Video și Poze separat, schimbabile oricând** din secțiunea „Salvează în” (vizibilă, cu indicație la prima folosire) |
 | Numele fișierelor | `Artist - Titlu.mp3` / `.mp4` / `.m4a` |
 | Clip / Playlist | **Comutator „Clip · Playlist”** lângă câmpul de link, ținut minte. Fără pop-up: în modul Clip se descarcă doar clipul, chiar dacă linkul e dintr-un playlist |
 | Pop-up-uri | **Doar cele necesare** (ex. o eroare reală). Restul = mesaje discrete în pagină |
 | Interfața | **Electron** (aprobat 14.12.2026): Node era deja instalat, dezvoltare simplă; aplicația are ~145 MB |
+| Numele | **GMN Sound Converter** (decis 14.12.2026, înainte „GMNSound YT Converter”); depozitul GitHub își păstrează numele |
 | Direcția | **Converter general** (YouTube, TikTok, Instagram), **aplicație locală Windows + macOS**, fără server (decis 14.12.2026; Alex poate reveni la un server pe Raspberry Pi mai târziu) |
 | Mac | Copie identică a aplicației de Windows; se face când Alex revine de pe un macOS. La fiecare versiune nouă, ambele se actualizează simultan |
 | Colegii | Aplicația trebuie să ruleze și la colegi: **un singur installer** dintr-un link, fără GitHub/VS Code, fără instalări separate |
@@ -34,7 +35,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 ## 4. Tehnic (decizia dezvoltării)
 - Motorul: **yt-dlp** (extragerea celor mai bune fluxuri) + **ffmpeg** (îmbinarea video+audio, conversia MP3, coperta și etichetele piesei).
 - Interfața: **Electron**. Installer NSIS (electron-builder), fără drepturi de administrator, cu scurtătură pe Desktop.
-- yt-dlp se descarcă la prima pornire în `%APPDATA%\GMNSound YT Converter\bin` și se actualizează la fiecare pornire a aplicației; ffmpeg vine în installer (`ffmpeg-static`).
+- yt-dlp se descarcă la prima pornire în `%APPDATA%\GMN Sound Converter\bin` și se actualizează la fiecare pornire a aplicației; ffmpeg vine în installer (`ffmpeg-static`).
 - YouTube cere de la sfârșitul lui 2025 un „JS runtime” pentru yt-dlp: îl folosim pe **Electron însuși în mod Node** (`ELECTRON_RUN_AS_NODE`), deci colegii nu instalează nimic în plus.
 - Distribuire: **GitHub Releases** (depozitul e public, linkul de descărcare merge fără cont). Publicarea unei versiuni – doar cu acordul lui Alex.
 - Calitate: video = cel mai bun flux disponibil (1080p / 4K / 8K) + cel mai bun audio; MP3 = 320 kbps CBR, cu copertă și titlu/artist în fișier.
@@ -45,6 +46,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 |---|---|
 | v0.1.0 ✅ | Scheletul aplicației: fereastra cu logo-ul GMN Sound, „Lipește linkul”, o descărcare MP3 funcțională + installerul pentru colegi |
 | v0.1.1 ✅ | yt-dlp se actualizează la fiecare pornire; prima versiune publicată (GitHub Releases) |
+| v0.2.1 ✅ | Numele nou **GMN Sound Converter**; setările, componenta de descărcare și folderul de pe Desktop se mută automat |
 | v0.2.0 ✅ | **Interfața nouă**: temă întunecată/deschisă (logo-ul se schimbă), logo mare în centru, file YouTube / TikTok / Instagram (ultimele două „indisponibil momentan”), formate alese o dată și ținute minte, „Lipește” → săgeata „Descarcă”, secțiunea „Salvează în” cu „Schimbă folderul”, versiunea vizibilă |
 | v0.3.0 | YouTube: **MP4** la rezoluția maximă + **Audio original** |
 | v0.4.0 | **TikTok**: video fără watermark, poze (postări cu imagini), doar sunetul |
@@ -65,5 +67,5 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 ## 7. De stabilit pe parcurs
 - Semnătura digitală a installerului (scoate avertismentul SmartScreen) – costă anual; de discutat la v1.0.0.
 - Actualizarea automată a aplicației la colegi (electron-updater + GitHub Releases) – propusă pentru v1.0.0.
-- **Numele aplicației**: acum că e un converter general, propunerea e „GMN Sound Converter” (și folderul `Desktop\GMN Sound Converter`). „YouTube” e și marcă înregistrată.
+
 - Legal: descărcarea e permisă pentru conținutul propriu sau liber de drepturi – notă în ghid.

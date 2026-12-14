@@ -1,17 +1,19 @@
-# YouTube Converter GMNSound
+# GMN Sound Converter
 
-Aplicație desktop pentru Windows care descarcă muzică și clipuri de pe YouTube la cea mai înaltă calitate
-(MP3 320 kbps, audio original, MP4 la rezoluția maximă), fără reclame și fără pop-up-uri, în identitatea GMN Sound.
+Aplicație desktop (Windows; macOS în curând) care descarcă muzică, clipuri și poze de pe YouTube, TikTok și Instagram
+la cea mai înaltă calitate, fără reclame și fără pop-up-uri, în identitatea GMN Sound.
 
-**Versiunea:** 0.2.0 – interfața nouă (teme, YouTube / TikTok / Instagram), descărcare MP3 320 kbps de pe YouTube · [ghidul de utilizare](GHID_UTILIZARE.md) · [istoricul versiunilor](CHANGELOG.md) · [planul](PLAN.md)
+**Descarcă:** [ultima versiune](https://github.com/AlexDanielC/youtube-converter-gmnsound/releases/latest)
 
-![GMNSound YT Converter](docs/capturi/gol.png)
+**Versiunea:** 0.2.1 – interfața nouă (teme, YouTube / TikTok / Instagram), descărcare MP3 320 kbps de pe YouTube · [ghidul de utilizare](GHID_UTILIZARE.md) · [istoricul versiunilor](CHANGELOG.md) · [planul](PLAN.md)
+
+![GMN Sound Converter](docs/capturi/gol.png)
 
 ## Pentru dezvoltare
 ```
 npm install
 npm start                       # pornește aplicația
-node scripts/test-motor.js      # testează motorul (nume de fișiere + o descărcare reală)
+npm test                        # mutarea de la numele vechi + motorul (o descărcare reală)
 npm run capturi                 # reface capturile din docs/capturi
 npm run dist                    # creează installerul în dist/
 ```
