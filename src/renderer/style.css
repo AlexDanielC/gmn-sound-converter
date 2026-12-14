@@ -265,6 +265,24 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 }
 .unavailable svg { width: 18px; height: 18px; flex: none; color: var(--accent-text); }
 
+/* Contul platformei (Instagram) */
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.account-text { flex: 1; min-width: 0; }
+.account-text b { color: var(--text-2); font-weight: 500; }
+.account.off { border-style: dashed; }
+.account.off .ghost { border-color: var(--amber); color: var(--accent-text); }
+
 /* Formatele */
 .formats { display: grid; gap: 10px; }
 .format {

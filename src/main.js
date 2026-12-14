@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { Engine, isYouTubeUrl, planDownload } = require('./engine');
 const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrare');
+const { Instagram } = require('./instagram');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
 const SELFTEST = process.env.GMN_SELFTEST || '';
@@ -44,7 +45,7 @@ function defaultSettings(name = NEW_NAME) {
     folderChosen: false, // a ales utilizatorul măcar o dată folderul? (altfel îi arătăm indicația)
     theme: 'light', // tema deschisă e implicită (decizia lui Alex)
     platform: 'youtube',
-    formats: { youtube: 'mp3', tiktok: 'video', instagram: 'video' },
+    formats: { youtube: 'mp3', tiktok: 'video', instagram: 'post' },
     quality: 'max',
   };
 }
@@ -304,6 +305,13 @@ ipcMain.handle('play-file', (e, file) => {
   return f ? shell.openPath(f) : 'Fișierul nu mai există.';
 });
 ipcMain.handle('read-clipboard', () => clipboard.readText());
+
+// ---------- Contul de Instagram ----------
+let instagram;
+const ig = () => (instagram ||= new Instagram({ dataDir: app.getPath('userData') }));
+ipcMain.handle('ig-status', () => (CAPTURE_DIR ? { connected: false } : ig().status()));
+ipcMain.handle('ig-login', () => ig().login(win));
+ipcMain.handle('ig-logout', () => ig().logout());
 
 // ---------- Ghidul în aplicație ----------
 // GHID_UTILIZARE.md, transformat o singură dată în HTML: fără internet, capturile incluse în pagină,

@@ -28,10 +28,8 @@ const PLATFORMS = {
     re: /^(https?:\/\/)?(www\.)?(instagram\.com|instagr\.am)\/\S+/i,
     placeholder: 'Lipește aici linkul de pe Instagram',
     formats: [
-      { id: 'video', kind: 'video', name: 'Video / Reel', sub: 'clipuri și reels' },
-      { id: 'photo', kind: 'photo', name: 'Poze', sub: 'postări și carusele' },
-      { id: 'story', kind: 'video', name: 'Story', sub: 'poze și clipuri din story' },
-      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3' },
+      { id: 'post', kind: 'video', name: 'Postarea întreagă', sub: 'clipuri, poze, carusele și story' },
+      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3 320 kbps' },
     ],
   },
   tiktok: {
@@ -57,6 +55,7 @@ const ui = {
   status: $('jobStatus'), actions: $('jobActions'), play: $('play'), showFile: $('showFile'),
   guideBtn: $('guideBtn'), guide: $('guide'), guideBody: $('guideBody'), guideClose: $('guideClose'),
   quality: $('quality'), qualityChips: $('qualityChips'),
+  account: $('account'), accountText: $('accountText'), accountBtn: $('accountBtn'),
   version: $('version'), engine: $('engine'), engineText: $('engineText'),
 };
 
@@ -127,6 +126,7 @@ function renderFormats() {
     ui.formats.appendChild(b);
   }
   renderQuality();
+  renderAccount();
   ui.unavailable.hidden = p.ready;
   ui.unavailableText.textContent =
     `${p.name} este indisponibil momentan – vine într-o versiune următoare.`;
@@ -154,6 +154,43 @@ function renderQuality() {
     ui.qualityChips.appendChild(b);
   }
 }
+
+// ---------- Contul de Instagram (conectarea se face o singură dată) ----------
+let igAccount = { connected: false };
+let igBusy = false;
+function renderAccount() {
+  const show = state.platform === 'instagram';
+  ui.account.hidden = !show;
+  if (!show) return;
+  ui.account.classList.toggle('off', !igAccount.connected);
+  ui.accountBtn.disabled = igBusy;
+  if (igBusy) {
+    ui.accountText.textContent = 'Conectează-te în fereastra Instagram care s-a deschis…';
+    ui.accountBtn.textContent = 'Se așteaptă…';
+  } else if (igAccount.connected) {
+    ui.accountText.innerHTML = 'Conectat la Instagram' + (igAccount.username ? ' ca <b></b>' : '');
+    if (igAccount.username) ui.accountText.querySelector('b').textContent = '@' + igAccount.username;
+    ui.accountBtn.textContent = 'Deconectează';
+  } else {
+    ui.accountText.textContent = 'Instagram cere un cont pentru descărcări. Conectarea se face o singură dată.';
+    ui.accountBtn.textContent = 'Conectează-te';
+  }
+}
+ui.accountBtn.addEventListener('click', async () => {
+  if (igBusy) return;
+  if (igAccount.connected) {
+    igAccount = await api.igLogout();
+  } else {
+    igBusy = true;
+    renderAccount();
+    try {
+      igAccount = await api.igLogin();
+    } finally {
+      igBusy = false;
+    }
+  }
+  renderAccount();
+});
 
 function renderDest() {
   const kind = currentFormat().kind;
@@ -377,6 +414,8 @@ api.onJob(showJob);
   renderFormats();
   showEngine(s.engine);
   ui.url.focus();
+  igAccount = await api.igStatus();
+  renderAccount();
 })();
 
 // ---------- Stări demonstrative pentru capturile ghidului (doar în modul de capturi) ----------

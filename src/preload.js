@@ -14,6 +14,9 @@ contextBridge.exposeInMainWorld('gmn', {
   playFile: (file) => ipcRenderer.invoke('play-file', file),
   readClipboard: () => ipcRenderer.invoke('read-clipboard'),
   getGuide: () => ipcRenderer.invoke('guide'),
+  igStatus: () => ipcRenderer.invoke('ig-status'),
+  igLogin: () => ipcRenderer.invoke('ig-login'),
+  igLogout: () => ipcRenderer.invoke('ig-logout'),
   onEngine: (fn) => ipcRenderer.on('engine', (e, s) => fn(s)),
   onJob: (fn) => ipcRenderer.on('job', (e, s) => fn(s)),
 });
