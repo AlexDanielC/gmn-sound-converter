@@ -395,12 +395,12 @@ function fillCard(el, j) {
   const img = el.querySelector('img');
   if (j.thumb && img.getAttribute('src') !== j.thumb) img.src = j.thumb;
   if (!j.thumb) img.removeAttribute('src');
-  const title = j.platform === 'youtube' && (!j.title || j.title === j.url) ? (j.state === 'error' ? 'Descărcarea nu a reușit' : 'Se citesc detaliile…') : j.title;
+  const title = j.platform === 'youtube' && (!j.title || j.title === j.url) ? (j.state === 'error' ? 'Descărcarea nu a reușit' : j.state === 'waiting' ? j.url.replace(/^https?:\/\/(www\.)?/, '') : 'Se citesc detaliile…') : j.title;
   el.querySelector('.job-title').textContent = title;
   el.querySelector('.job-title').title = j.platform === 'youtube' ? j.url || '' : '';
   el.querySelector('.job-meta').textContent = metaText(j);
   const dup = el.querySelector('.job-dup');
-  dup.textContent = old ? '' : dupText(j);
+  dup.textContent = isLive(j) ? dupText(j) : '';
   dup.hidden = !dup.textContent;
   const bar = el.querySelector('.bar');
   const m = j.progress || {};

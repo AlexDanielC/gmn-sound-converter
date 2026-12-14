@@ -60,6 +60,7 @@ const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gmn-coada-')), 'is
   q.clearHistory();
   assert.strictEqual(make().history.length, 0);
   console.log('✓ coada: „Ai mai descărcat…”, istoricul ținut minte și golit');
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
 })().catch((e) => {
   console.error(e);
   process.exit(1);
