@@ -181,12 +181,10 @@ async function downloadYouTube(url, format, send) {
 }
 
 // Instagram: postarea întreagă (poze → Poze, clipuri → Video) sau doar sunetul (MP3 → Audio).
-async function downloadInstagram(url, format, send) {
-  if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil pentru Instagram.');
+// Sesiunea contului + componenta gallery-dl pregătită. Rezultat: fișierul cookies.txt.
+async function igPrepare() {
   const cookies = await ig().exportCookies();
   if (!cookies) throw new Error('Conectează-te mai întâi la Instagram, cu butonul „Conectează-te” de mai sus.');
-  send({ stage: 'info' });
-  await waitEngine();
   try {
     await igReady;
   } catch {
@@ -195,17 +193,32 @@ async function downloadInstagram(url, format, send) {
       throw new Error('Componenta pentru Instagram nu s-a putut instala. Verifică internetul și încearcă din nou.');
     });
   }
-  let items;
+  return cookies;
+}
+
+// Erorile cunoscute (cont, limită, postare ștearsă, internet) se spun direct; altfel probabil Instagram
+// și-a schimbat site-ul: componenta se actualizează și se mai încearcă o dată.
+async function igRetry(fn) {
   try {
-    items = await igEngine.list(url, cookies);
+    return await fn();
   } catch (e) {
-    // Erori cunoscute (cont, limită, postare ștearsă, internet): le spunem direct.
-    if (/conectarea|limitează|nu există|internet|story-uri|nimic de/.test(e.message)) throw e;
-    // Altfel, probabil Instagram și-a schimbat site-ul: componenta se actualizează și mai încercăm o dată.
+    if (/conectarea|limitează|nu există|internet|story-uri|nimic de|privat/.test(e.message)) throw e;
     startInstagramEngine(true);
     await igReady.catch(() => {});
-    items = await igEngine.list(url, cookies);
+    return fn();
   }
+}
+
+async function downloadInstagram(url, format, send) {
+  if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil pentru Instagram.');
+  const cookies = await igPrepare();
+  send({ stage: 'info' });
+  await waitEngine();
+  const items = await igRetry(() => igEngine.list(url, cookies));
+  return saveInstagram(items, format, cookies, send);
+}
+
+async function saveInstagram(items, format, cookies, send) {
   const first = items[0];
   send({
     stage: 'meta',
@@ -381,6 +394,67 @@ const ig = () => (instagram ||= new Instagram({ dataDir: app.getPath('userData')
 ipcMain.handle('ig-status', () => (CAPTURE_DIR ? { connected: false } : ig().status()));
 ipcMain.handle('ig-login', () => ig().login(win));
 ipcMain.handle('ig-logout', () => ig().logout());
+
+// ---------- Profilul de Instagram: story-uri active, momente evidențiate, postări ----------
+// Elementele găsite rămân aici (cu adresele lor); interfața primește doar miniaturile și id-urile.
+const profileItems = new Map();
+let nextItemId = 1;
+const result = async (fn) => {
+  try {
+    return { ok: true, ...(await fn()) };
+  } catch (e) {
+    return { ok: false, message: e.message || 'A apărut o eroare.' };
+  }
+};
+const cleanUser = (u) => String(u || '').trim().replace(/^@/, '').toLowerCase();
+ipcMain.handle('ig-profile', (e, username) => result(async () => {
+  const user = cleanUser(username);
+  if (!/^[a-z0-9._]{1,30}$/.test(user)) throw new Error('Numele contului nu pare corect.');
+  const cookies = await igPrepare();
+  return { profile: await igRetry(() => igEngine.profile(user, cookies)) };
+}));
+ipcMain.handle('ig-section', (e, username, which, page) => result(async () => {
+  const user = cleanUser(username);
+  if (!['stories', 'highlights', 'posts'].includes(which)) throw new Error('Secțiune necunoscută.');
+  const per = which === 'highlights' ? 6 : 12; // momentele evidențiate se încarcă mai greu
+  const cookies = await igPrepare();
+  const items = await igRetry(() => igEngine.section(user, which, Number(page) || 0, cookies, per));
+  // story-uri: câte o miniatură pe element; momente și postări: câte una pe grup (carusel, moment)
+  const groups = new Map();
+  for (const it of items) {
+    const id = String(nextItemId++);
+    profileItems.set(id, it);
+    const key = which === 'stories' ? id : it.postId || id;
+    if (!groups.has(key)) groups.set(key, { ids: [], thumb: it.thumb, video: false, title: which === 'highlights' ? it.highlight : '', date: it.date });
+    const g = groups.get(key);
+    g.ids.push(id);
+    if (it.kind === 'video') g.video = true;
+  }
+  const tiles = [...groups.values()];
+  return { tiles, more: which !== 'stories' && tiles.length >= per };
+}));
+ipcMain.handle('ig-download', async (e, ids, format) => {
+  const send = (msg) => !e.sender.isDestroyed() && e.sender.send('job', msg);
+  try {
+    const items = (Array.isArray(ids) ? ids : []).map((id) => profileItems.get(String(id))).filter(Boolean);
+    if (!items.length) throw new Error('Elementele nu mai sunt disponibile. Deschide din nou profilul.');
+    if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil pentru Instagram.');
+    if (busy) throw new Error('O descărcare este deja în curs. Așteaptă să se termine.');
+    busy = true;
+    try {
+      const cookies = await igPrepare();
+      send({ stage: 'info' });
+      await waitEngine();
+      return { ok: true, ...(await saveInstagram(items, format, cookies, send)) };
+    } finally {
+      busy = false;
+    }
+  } catch (err) {
+    const message = err.message || 'A apărut o eroare.';
+    send({ stage: 'error', message });
+    return { ok: false, message };
+  }
+});
 
 // ---------- Ghidul în aplicație ----------
 // GHID_UTILIZARE.md, transformat o singură dată în HTML: fără internet, capturile incluse în pagină,

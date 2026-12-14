@@ -17,6 +17,9 @@ contextBridge.exposeInMainWorld('gmn', {
   igStatus: () => ipcRenderer.invoke('ig-status'),
   igLogin: () => ipcRenderer.invoke('ig-login'),
   igLogout: () => ipcRenderer.invoke('ig-logout'),
+  igProfile: (user) => ipcRenderer.invoke('ig-profile', user),
+  igSection: (user, which, page) => ipcRenderer.invoke('ig-section', user, which, page),
+  igDownload: (ids, format) => ipcRenderer.invoke('ig-download', ids, format),
   onEngine: (fn) => ipcRenderer.on('engine', (e, s) => fn(s)),
   onJob: (fn) => ipcRenderer.on('job', (e, s) => fn(s)),
 });

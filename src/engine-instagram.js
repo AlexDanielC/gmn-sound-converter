@@ -170,8 +170,8 @@ class Instagram {
    * Ce conține linkul: lista elementelor (poze și clipuri), în ordinea din postare.
    * @returns {Promise<object[]>} { kind: 'photo'|'video', url, videoUrl, ytdl, ext, num, count, username, ... }
    */
-  async list(url, cookies) {
-    const out = await runProcess(this.exe, ['--config-ignore', '--cookies', cookies, '--simulate', '-j', url], this.env)
+  async list(url, cookies, { extra = [], allowEmpty = false } = {}) {
+    const out = await runProcess(this.exe, ['--config-ignore', '--cookies', cookies, '--simulate', '-j', ...extra, url], this.env)
       .catch((e) => {
         throw new Error(translate('', e.message));
       });
@@ -201,6 +201,7 @@ class Instagram {
         sub: o.subcategory || '',
         highlight: o.highlight_title || '',
         postUrl: o.post_url || '',
+        postId: String(o.post_id || o.post_shortcode || ''),
         thumb: o.display_url || '',
         width: o.width || 0,
         height: o.height || 0,
@@ -208,12 +209,58 @@ class Instagram {
         audioTitle: o.audio_title || '',
       });
     }
-    if (!items.length) {
+    if (!items.length && !allowEmpty) {
       throw new Error(/\/stories\//i.test(url)
         ? 'Contul nu are story-uri active acum (story-urile dispar după 24 de ore).'
         : 'Nu am găsit nimic de descărcat în acest link.');
     }
     return items;
+  }
+
+  /**
+   * Profilul unui cont: { username, fullName, pic, isPrivate, posts, hasStories }.
+   * Dă eroare dacă contul nu există.
+   */
+  async profile(username, cookies) {
+    const out = await runProcess(this.exe, ['--config-ignore', '--cookies', cookies, '--simulate', '-j',
+      `https://www.instagram.com/${username}/info/`], this.env).catch((e) => {
+      throw new Error(translate('', e.message));
+    });
+    let msgs;
+    try {
+      msgs = JSON.parse(out);
+    } catch {
+      throw new Error('Instagram nu a răspuns cum trebuie. Încearcă din nou.');
+    }
+    let o = null;
+    for (const m of msgs) {
+      if (m[0] === -1) {
+        if (/NotFound/i.test(m[1]?.error)) throw new Error(`Contul @${username} nu există.`);
+        throw new Error(translate(m[1]?.error, m[1]?.message));
+      }
+      const last = m[m.length - 1];
+      if (last && typeof last === 'object' && last.username) o = last;
+    }
+    if (!o) throw new Error(`Contul @${username} nu există.`);
+    return {
+      username: o.username,
+      fullName: o.full_name || '',
+      pic: (o.hd_profile_pic_url_info && o.hd_profile_pic_url_info.url) || o.profile_pic_url || '',
+      isPrivate: !!o.is_private,
+      posts: o.media_count || 0,
+      hasStories: !!o.latest_reel_media,
+    };
+  }
+
+  /**
+   * O secțiune a profilului, pe pagini: story-urile active (toate odată), momentele evidențiate
+   * sau postările (câte `per` pe pagină). Rezultat: lista elementelor (ca la list()).
+   */
+  section(username, which, page, cookies, per = 12) {
+    const range = ['--post-range', `${page * per + 1}-${(page + 1) * per}`];
+    if (which === 'stories') return this.list(`https://www.instagram.com/stories/${username}/`, cookies, { allowEmpty: true });
+    if (which === 'highlights') return this.list(`https://www.instagram.com/${username}/highlights/`, cookies, { extra: range, allowEmpty: true });
+    return this.list(`https://www.instagram.com/${username}/posts/`, cookies, { extra: range, allowEmpty: true });
   }
 
   /** Prima imagine a postării, ca „data:” (pentru cardul din aplicație). */

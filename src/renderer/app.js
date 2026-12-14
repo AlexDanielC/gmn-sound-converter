@@ -27,7 +27,7 @@ const PLATFORMS = {
     name: 'Instagram',
     ready: true,
     re: /^(https?:\/\/)?(www\.)?(instagram\.com|instagr\.am)\/\S+/i,
-    placeholder: 'Lipește aici linkul de pe Instagram',
+    placeholder: 'Lipește linkul sau scrie numele contului (ex. nasa)',
     formats: [
       { id: 'post', kind: 'video', kinds: ['video', 'photo'], name: 'Postarea întreagă', sub: 'clipuri, poze, carusele și story', ready: true },
       { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3 320 kbps, cu copertă', ready: true },
@@ -57,6 +57,8 @@ const ui = {
   guideBtn: $('guideBtn'), guide: $('guide'), guideBody: $('guideBody'), guideClose: $('guideClose'),
   quality: $('quality'), qualityChips: $('qualityChips'),
   account: $('account'), accountText: $('accountText'), accountBtn: $('accountBtn'),
+  profile: $('profile'), pPic: $('pPic'), pName: $('pName'), pUser: $('pUser'), pClose: $('pClose'), pTabs: $('pTabs'),
+  pEmpty: $('pEmpty'), pGrid: $('pGrid'), pActions: $('pActions'), pMore: $('pMore'), pAll: $('pAll'),
   version: $('version'), engine: $('engine'), engineText: $('engineText'),
 };
 
@@ -244,7 +246,8 @@ function onLinkChanged() {
   ui.paste.hidden = !!text;
   ui.go.hidden = !text;
   note('');
-  const found = detectPlatform(text);
+  let found = detectPlatform(text);
+  if (!found && /^@[\w.]{1,30}$/.test(text)) found = 'instagram'; // „@cont” = un cont de Instagram
   if (found && found !== state.platform) selectPlatform(found, true);
   if (found && !PLATFORMS[found].ready) note(`Linkurile de pe ${PLATFORMS[found].name} vor funcționa într-o versiune următoare.`);
 }
@@ -291,6 +294,7 @@ function showEngine(s) {
 function setWorking(on) {
   working = on;
   ui.go.disabled = on;
+  ui.pAll.disabled = on;
 }
 
 function showJob(m) {
@@ -325,6 +329,7 @@ function showJob(m) {
       break;
     }
     case 'download':
+      setTileState(`${Math.round(m.percent * 100)}%`);
       ui.bar.parentElement.classList.remove('indeterminate');
       ui.bar.style.width = `${Math.round(m.percent * 100)}%`;
       ui.status.textContent = (m.total > 1 ? `${m.index} din ${m.total} · ` : '') +
@@ -344,6 +349,11 @@ function showJob(m) {
       }[m.stage];
       break;
     case 'done':
+      for (const x of activeTiles) {
+        x.done = true;
+        if (x.el) x.el.classList.add('done');
+      }
+      setTileState('✓');
       lastFile = m.file;
       j.className = 'job done';
       ui.bar.parentElement.classList.remove('indeterminate');
@@ -357,6 +367,7 @@ function showJob(m) {
       renderDest();
       break;
     case 'error':
+      setTileState('');
       j.hidden = false;
       j.className = 'job error';
       ui.bar.parentElement.classList.remove('indeterminate');
@@ -375,6 +386,8 @@ async function startDownload() {
     note('Lipește mai întâi un link.', true);
     return ui.url.focus();
   }
+  const user = igUsername(url);
+  if (user) return openProfile(user);
   const found = detectPlatform(url);
   if (!found) return note('Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.', true);
   if (!PLATFORMS[found].ready) return note(`Descărcarea de pe ${PLATFORMS[found].name} nu este disponibilă momentan.`, true);
@@ -383,6 +396,7 @@ async function startDownload() {
   note('');
   setWorking(true);
   lastKind = f.kind;
+  activeTiles = [];
   const res = await api.download(url, f.id);
   setWorking(false);
   if (res.ok) {
@@ -401,6 +415,179 @@ ui.play.addEventListener('click', async () => {
   if (!lastFile) return;
   const err = await api.playFile(lastFile);
   if (err) note(err, true);
+});
+
+// ---------- Profilul de Instagram: scrii numele contului → story-uri, momente evidențiate, postări ----------
+const IG_RESERVED = /^(p|reel|reels|tv|stories|explore|accounts|direct|about|legal|developer)$/i;
+/** Numele contului din „nasa”, „@nasa” sau „instagram.com/nasa/”; altfel null. */
+function igUsername(text) {
+  const t = text.trim();
+  let m = t.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{1,30})\/?(?:\?.*)?$/i);
+  if (m && !IG_RESERVED.test(m[1])) return m[1].toLowerCase();
+  m = t.match(/^@?([A-Za-z0-9._]{1,30})$/);
+  if (m && (t.startsWith('@') || state.platform === 'instagram') && !/^\d+$/.test(m[1])) return m[1].toLowerCase();
+  return null;
+}
+
+const SECTIONS = [['stories', 'Story-uri active'], ['highlights', 'Momente evidențiate'], ['posts', 'Postări']];
+const EMPTY = {
+  stories: 'Contul nu are story-uri active acum (story-urile dispar după 24 de ore).',
+  highlights: 'Contul nu are momente evidențiate.',
+  posts: 'Contul nu are postări.',
+};
+let prof = null; // { username, fullName, pic, isPrivate, posts, hasStories, current, tabs: { stories: {tiles, page, more, loading, error} … } }
+let activeTiles = []; // miniaturile descărcate acum (primesc progresul și bifa)
+
+async function openProfile(user) {
+  if (state.platform !== 'instagram') selectPlatform('instagram', true);
+  note('');
+  if (!igAccount.connected) return note('Conectează-te mai întâi la Instagram, cu butonul „Conectează-te” de mai jos.', true);
+  prof = { username: user, loading: true };
+  ui.profile.hidden = false;
+  ui.pPic.removeAttribute('src');
+  ui.pName.textContent = `Se caută @${user}…`;
+  ui.pUser.textContent = '';
+  ui.pTabs.innerHTML = '';
+  ui.pEmpty.hidden = true;
+  ui.pActions.hidden = true;
+  renderSkeleton(6);
+  const r = await api.igProfile(user);
+  if (prof?.username !== user) return; // între timp s-a cerut alt cont
+  if (!r.ok) {
+    ui.profile.hidden = true;
+    prof = null;
+    return note(r.message, true);
+  }
+  const tab = () => ({ tiles: [], page: 0, more: true, loading: false, loaded: false, error: '' });
+  prof = { ...r.profile, current: r.profile.hasStories ? 'stories' : 'posts', tabs: { stories: tab(), highlights: tab(), posts: tab() } };
+  ui.url.value = '';
+  onLinkChanged();
+  if (r.profile.pic) ui.pPic.src = r.profile.pic;
+  ui.pName.textContent = r.profile.fullName || '@' + r.profile.username;
+  ui.pUser.textContent = '@' + r.profile.username + (r.profile.isPrivate ? ' · cont privat' : '');
+  renderProfile();
+  loadSection(prof.current);
+}
+
+function renderProfile() {
+  if (!prof || !prof.tabs) return;
+  ui.pTabs.innerHTML = '';
+  for (const [id, label] of SECTIONS) {
+    const t = prof.tabs[id];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'p-tab' + (id === prof.current ? ' on' : '');
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', id === prof.current);
+    const n = id === 'posts' ? prof.posts : t.loaded && !t.more ? t.tiles.length : 0;
+    b.textContent = label + (n ? ` (${n})` : '');
+    b.addEventListener('click', () => {
+      prof.current = id;
+      renderProfile();
+      if (!t.loaded) loadSection(id);
+    });
+    ui.pTabs.appendChild(b);
+  }
+  const t = prof.tabs[prof.current];
+  ui.pGrid.classList.toggle('tall', prof.current === 'stories');
+  ui.pGrid.innerHTML = '';
+  for (const tile of t.tiles) ui.pGrid.appendChild(tileEl(tile));
+  if (t.loading) renderSkeleton(prof.current === 'highlights' ? 6 : 12, true);
+  const empty = t.error || (t.loaded && !t.tiles.length ? (prof.isPrivate ? 'Contul e privat: conținutul se vede doar dacă contul tău îl urmărește.' : EMPTY[prof.current]) : '');
+  ui.pEmpty.textContent = empty;
+  ui.pEmpty.classList.toggle('err', !!t.error);
+  ui.pEmpty.hidden = !empty;
+  ui.pActions.hidden = !t.tiles.length;
+  ui.pMore.hidden = !t.more || !t.loaded;
+  ui.pMore.disabled = t.loading;
+  ui.pAll.disabled = working;
+  const total = t.tiles.reduce((n, x) => n + x.ids.length, 0);
+  ui.pAll.textContent = `Descarcă tot (${total})`;
+}
+
+function renderSkeleton(n, append = false) {
+  if (!append) ui.pGrid.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'tile skeleton';
+    ui.pGrid.appendChild(d);
+  }
+}
+
+function tileEl(tile) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tile' + (tile.done ? ' done' : '') + (activeTiles.includes(tile) ? ' busy' : '');
+  const img = document.createElement('img');
+  img.loading = api.captureMode ? 'eager' : 'lazy';
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  if (tile.thumb) img.src = tile.thumb;
+  b.appendChild(img);
+  const badge = tile.ids.length > 1 ? `${tile.ids.length}` : tile.video ? '▶' : '';
+  if (badge) b.insertAdjacentHTML('beforeend', `<span class="badge">${tile.video && tile.ids.length > 1 ? '▶ ' : ''}${badge}</span>`);
+  if (tile.title) {
+    const c = document.createElement('span');
+    c.className = 'caption';
+    c.textContent = tile.title;
+    b.appendChild(c);
+  }
+  b.insertAdjacentHTML('beforeend', '<span class="state">✓</span>');
+  b.title = tile.title || (tile.video ? 'Clip' : 'Poză') + (tile.ids.length > 1 ? ` (${tile.ids.length} elemente)` : '') + ' – clic ca să descarci';
+  b.addEventListener('click', () => downloadTiles([tile]));
+  tile.el = b;
+  return b;
+}
+
+async function loadSection(which) {
+  const t = prof.tabs[which];
+  if (t.loading) return;
+  t.loading = true;
+  t.error = '';
+  const user = prof.username;
+  renderProfile();
+  const r = await api.igSection(user, which, t.page);
+  if (prof?.username !== user) return;
+  t.loading = false;
+  t.loaded = true;
+  if (r.ok) {
+    t.tiles.push(...r.tiles);
+    t.page++;
+    t.more = r.more;
+  } else {
+    t.error = r.message;
+    t.more = false;
+  }
+  renderProfile();
+}
+
+async function downloadTiles(tiles) {
+  if (working) return note('Așteaptă să se termine descărcarea în curs.', true);
+  const f = currentFormat();
+  note('');
+  setWorking(true);
+  activeTiles = tiles;
+  renderProfile();
+  setTileState('…');
+  lastKind = f.kind;
+  await api.igDownload(tiles.flatMap((x) => x.ids), f.id);
+  activeTiles = [];
+  setWorking(false);
+  renderProfile();
+}
+
+function setTileState(text) {
+  for (const x of activeTiles) {
+    const s = x.el && x.el.querySelector('.state');
+    if (s) s.textContent = text;
+  }
+}
+
+ui.pMore.addEventListener('click', () => prof && loadSection(prof.current));
+ui.pAll.addEventListener('click', () => prof && downloadTiles(prof.tabs[prof.current].tiles));
+ui.pClose.addEventListener('click', () => {
+  prof = null;
+  ui.profile.hidden = true;
 });
 
 // ---------- Ghidul în aplicație (copie locală a GHID_UTILIZARE.md) ----------
@@ -454,7 +641,10 @@ if (api.captureMode) {
     ui.job.hidden = true;
     ui.url.value = '';
     state.settings.folderChosen = false;
-    selectPlatform(name === 'tiktok' || name === 'instagram' ? name : 'youtube', false);
+    selectPlatform(name === 'tiktok' || name === 'instagram' ? name : name === 'profil' ? 'instagram' : 'youtube', false);
+    prof = null;
+    ui.profile.hidden = true;
+    igAccount = name === 'profil' ? { connected: true, username: '' } : { connected: false };
     state.settings.formats.youtube = name === 'video' ? 'mp4' : 'mp3';
     state.settings.quality = 'max';
     renderFormats();
@@ -465,6 +655,28 @@ if (api.captureMode) {
       ui.guideBody.innerHTML = await api.getGuide();
       ui.guide.showModal();
       ui.guideBody.scrollTop = 0;
+      return;
+    }
+    if (name === 'profil') {
+      // date inventate; miniaturile sunt cadre din filmele demonstrative de mai sus
+      const t = (v, k) => `https://i.ytimg.com/vi/${v}/hq${k}.jpg`;
+      const tab = (tiles, more) => ({ tiles, page: 1, more, loading: false, loaded: true, error: '' });
+      const tile = (thumb, n = 1, video = false, title = '') => ({ ids: Array.from({ length: n }, (_, i) => String(i)), thumb, video, title });
+      prof = {
+        username: 'contul.demo', fullName: 'Contul Demo', pic: '', isPrivate: false, posts: 48, hasStories: true, current: 'stories',
+        tabs: {
+          stories: tab([tile(t('aqz-KE-bpKQ', 1)), tile(t('aqz-KE-bpKQ', 2), 1, true), tile(t('aqz-KE-bpKQ', 3)), tile(t('jNQXAC9IVRw', 1), 1, true), tile(t('jNQXAC9IVRw', 2))], false),
+          highlights: tab([], true),
+          posts: tab([], true),
+        },
+      };
+      ui.profile.hidden = false;
+      ui.pPic.src = t('aqz-KE-bpKQ', 'default');
+      ui.pName.textContent = prof.fullName;
+      ui.pUser.textContent = '@' + prof.username;
+      renderProfile();
+      prof.tabs.stories.tiles[1].done = true;
+      renderProfile();
       return;
     }
     if (name === 'gol' || name === 'tiktok' || name === 'instagram') return;
