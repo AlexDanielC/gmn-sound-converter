@@ -54,7 +54,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | v0.3.0 ✅ | YouTube: **Video MP4** mereu compatibil (H.264 + AAC stereo; Maximă/1080p/720p/480p/360p) + **Audio original** M4A + butonul **„Redă”** |
 | v0.4.0 ✅ | **Ghidul în aplicație** (butonul „Ghid”), cardul sub „Ce vrei să descarci?”, „Salvează în” mereu jos, doar „Redă” + „Arată fișierul”, tema deschisă implicită, iconița albă, nume de fișiere mai curate (muzică vs. restul) |
 | v0.5.0 ✅ | **Instagram**: conectarea cu un cont secundar (fereastra oficială de login); din link (postări, reels 1080p, carusele, story-uri, momente evidențiate) și după numele contului (story-uri active, momente evidențiate, postări); previzualizare fără descărcare automată, „Descarcă” / „Descarcă tot” / clic dreapta „Salvează ca…”; doar sunetul MP3 320 |
-| v0.6.0 | **TikTok**: video fără watermark, poze (postări cu imagini), doar sunetul; căutare după cont, ca la Instagram |
+| v0.6.0 ✅ | **TikTok** (fără cont): link și căutare după cont, previzualizare, clipuri fără watermark la 1080p (H.265 → H.264), postări cu poze, doar sunetul; **poza de profil** la clic (Instagram și TikTok); logo-ul orizontal actualizat. Story-urile TikTok (cer cont) – nu deocamdată (decizia lui Alex) |
 | v0.7.0 | Coada de descărcări, anulare, istoric; detectarea linkului copiat; tragerea linkului în fereastră |
 | v0.8.0 | Playlisturi (comutatorul „Clip · Playlist”) |
 | v0.9.0 | **macOS** (când Alex lucrează de pe un Mac): aceeași aplicație, release-uri Windows + Mac simultan, anunț în aplicație când apare o versiune nouă |

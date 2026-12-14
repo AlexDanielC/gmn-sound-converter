@@ -1,5 +1,15 @@
 # Istoricul versiunilor
 
+## v0.6.0 – 15.12.2026 · TikTok, poza de profil
+- **Fila TikTok funcționează**, fără cont. Merge la fel ca Instagram:
+  - din link (clipuri, postări cu poze, linkuri scurte `vm.tiktok.com`) sau după numele contului (fila **Postări**);
+  - previzualizare, **Descarcă**, **Descarcă tot**, clic dreapta **Salvează ca…**.
+- **Clipurile TikTok** vin **fără watermark**, la **1080p**, convertite în H.264 ca să meargă peste tot. TikTok dă 1080p doar în H.265.
+- **Postările cu poze** se descarcă integral. Melodia lor iese la **Doar sunetul**.
+- **Doar sunetul** la TikTok: MP3 la calitatea originală (cel mult 128 kbps la sursă), cu copertă.
+- **Poza de profil**, la Instagram și TikTok: clic pe poza contului o deschide mare (Instagram 1080×1080, TikTok la mărimea originală), cu **Descarcă poza**.
+- **Logo-ul orizontal** din colțul din stânga sus e cel actualizat din kitul de brand.
+
 ## v0.5.1 – 15.12.2026
 - Bara de Instagram arată acum **„Conectat la Instagram ca @cont”**. Numele e cel scris la login, dacă te conectezi cu numele de utilizator (nu cu email sau telefon).
   Aplicația nu mai face nicio cerere în plus către Instagram pentru el. Dacă erai deja conectat, apasă o dată „Deconectează” și „Conectează-te”.

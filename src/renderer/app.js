@@ -467,6 +467,7 @@ async function openProfile(user, platform = 'instagram') {
   prof = { username: user, platform, loading: true };
   ui.profile.hidden = false;
   ui.pPic.removeAttribute('src');
+  ui.pPic.classList.remove('can-open');
   ui.pName.textContent = `Se caută @${user}…`;
   ui.pUser.textContent = '';
   ui.pTabs.innerHTML = '';
@@ -485,6 +486,9 @@ async function openProfile(user, platform = 'instagram') {
   ui.url.value = '';
   onLinkChanged();
   if (r.profile.pic) ui.pPic.src = r.profile.pic;
+  // clic pe poza de profil = o vezi mare și o poți descărca (fără buton separat)
+  ui.pPic.classList.toggle('can-open', !!r.profile.picId);
+  ui.pPic.title = r.profile.picId ? 'Vezi poza de profil' : '';
   ui.pName.textContent = r.profile.fullName || '@' + r.profile.username;
   ui.pUser.textContent = '@' + r.profile.username + (r.profile.isPrivate ? ' · cont privat' : '');
   renderProfile();
@@ -610,6 +614,10 @@ function setTileState(text) {
 }
 
 ui.pMore.addEventListener('click', () => prof && loadSection(prof.current));
+ui.pPic.addEventListener('click', () => {
+  if (!prof || !prof.picId) return;
+  openViewer({ name: `${prof.username} - poza de profil`, user: prof.username, ids: [prof.picId], items: [{ id: prof.picId, kind: 'photo', src: prof.pic }] }, 0);
+});
 ui.pAll.addEventListener('click', () => prof && downloadTiles(prof.tabs[prof.current].tiles));
 ui.pClose.addEventListener('click', () => {
   prof = null;
@@ -854,7 +862,10 @@ if (api.captureMode) {
       // date inventate; miniaturile sunt cadre din filmele demonstrative de mai sus
       const t = (v, k) => `https://i.ytimg.com/vi/${v}/hq${k}.jpg`;
       const tab = (tiles, more) => ({ tiles, page: 1, more, loading: false, loaded: true, error: '' });
-      const tile = (thumb, n = 1, video = false, title = '') => ({ ids: Array.from({ length: n }, (_, i) => String(i)), thumb, video, title });
+      const tile = (thumb, n = 1, video = false, title = '') => {
+        const ids = Array.from({ length: n }, (_, i) => String(i));
+        return { ids, items: ids.map((id) => ({ id, kind: video ? 'video' : 'photo', src: thumb, poster: thumb })), thumb, video, title };
+      };
       prof = {
         username: 'contul.demo', fullName: 'Contul Demo', pic: '', isPrivate: false, posts: 48, hasStories: true, current: 'stories',
         tabs: {

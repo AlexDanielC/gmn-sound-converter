@@ -39,7 +39,8 @@ function shortText(desc, max = 60) {
 function baseName(item) {
   const user = item.username || 'instagram';
   let text;
-  if (item.sub === 'stories') text = `story ${fmtDate(item.date)}`;
+  if (item.sub === 'avatar') text = 'poza de profil';
+  else if (item.sub === 'stories') text = `story ${fmtDate(item.date)}`;
   else if (item.sub === 'highlights') text = `${shortText(item.highlight, 40) || 'story'} ${fmtDate(item.date)}`;
   else text = shortText(item.description) || fmtDate(item.date);
   return safeFileName(`${user} - ${text}`.trim());

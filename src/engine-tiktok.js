@@ -75,7 +75,9 @@ class TikTok extends Instagram {
   async profile(username) {
     const msgs = await this.gdl(`https://www.tiktok.com/@${username}/avatar`);
     let o = null;
+    let file = ''; // fișierul pozei de profil, la mărimea originală
     for (const m of msgs) {
+      if (m[0] === 3 && !file) file = String(m[1]);
       if (m[0] === -1) {
         if (/NotFound/i.test(m[1]?.error)) throw new Error(`Contul @${username} nu există pe TikTok.`);
         throw new Error(translateTT(m[1]?.error, m[1]?.message));
@@ -87,7 +89,7 @@ class TikTok extends Instagram {
     return {
       username: o.uniqueId || username,
       fullName: o.nickname || '',
-      pic: o.avatarLarger || o.avatarMedium || '',
+      pic: file || o.avatarLarger || o.avatarMedium || '',
       isPrivate: !!o.privateAccount,
       posts: 0,
       hasStories: false,

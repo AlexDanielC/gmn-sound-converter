@@ -1,7 +1,7 @@
 {
   "name": "gmn-sound-converter",
   "productName": "GMN Sound Converter",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Descarcă muzică, clipuri și poze de pe YouTube, TikTok și Instagram la cea mai înaltă calitate – GMN Sound",
   "main": "src/main.js",
   "author": "GMN Sound",

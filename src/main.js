@@ -455,7 +455,17 @@ ipcMain.handle('ig-profile', (e, username, platform) => result(async () => {
   if (!/^[a-z0-9._]{1,30}$/.test(user)) throw new Error('Numele contului nu pare corect.');
   const p = platformOf(platform);
   const cookies = await prepare(p);
-  return { profile: await igRetry(() => engineFor(p).profile(user, cookies)) };
+  const profile = await igRetry(() => engineFor(p).profile(user, cookies));
+  // Poza de profil (Instagram 1080×1080, TikTok la mărimea originală): clic pe ea în aplicație → previzualizare
+  if (profile.pic) {
+    const id = String(nextItemId++);
+    const it = { platform: p, kind: 'photo', url: profile.pic, ext: 'jpg', username: profile.username, sub: 'avatar', postId: `avatar-${user}`, postUrl: '', thumb: profile.pic, date: '' };
+    it.saveName = baseName(it);
+    profileItems.set(id, it);
+    mediaNames.set(profile.pic, { name: `${it.saveName}.jpg`, kind: 'photo' });
+    profile.picId = id;
+  }
+  return { profile };
 }));
 // Elementele găsite primesc un id, numele final și sunt grupate pentru interfață:
 // story-uri câte unul, postări și momente evidențiate câte un grup (carusel, moment).

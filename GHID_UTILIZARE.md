@@ -1,8 +1,8 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.5.1 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
+*Versiunea 0.6.0 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
 
-**Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Numele fișierelor](#5-numele-fișierelor) · [Unde se salvează](#6-unde-se-salvează-fișierele) · [Tema](#7-tema-deschisă-și-tema-întunecată) · [Instagram](#8-instagram) · [TikTok](#9-tiktok-în-curând) · [Calitatea](#10-despre-calitate) · [Probleme](#11-când-ceva-nu-merge)
+**Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Numele fișierelor](#5-numele-fișierelor) · [Unde se salvează](#6-unde-se-salvează-fișierele) · [Tema](#7-tema-deschisă-și-tema-întunecată) · [Instagram](#8-instagram) · [TikTok](#9-tiktok) · [Calitatea](#10-despre-calitate) · [Probleme](#11-când-ceva-nu-merge)
 
 ## 1. Instalarea (o singură dată)
 1. Deschide linkul primit: **https://github.com/AlexDanielC/gmn-sound-converter/releases/latest**
@@ -23,7 +23,7 @@ De sus în jos:
 - **Sus, în dreapta**: butonul **Ajutor** (acest ghid) și comutatorul de temă ☀ / ☾.
 - **Platforma**: YouTube, Instagram sau TikTok. Când lipești un link, fila potrivită se alege singură.
 - **Câmpul pentru link**, cu butonul **Lipește**.
-- **Ce vrei să descarci?**: formatul (pe YouTube: Audio MP3, Video MP4 sau Audio original; pe Instagram: Postarea întreagă sau Doar sunetul). Îl alegi o dată și aplicația îl ține minte.
+- **Ce vrei să descarci?**: formatul (pe YouTube: Audio MP3, Video MP4 sau Audio original; pe Instagram și TikTok: Postarea întreagă sau Doar sunetul). Îl alegi o dată și aplicația îl ține minte.
 - Sub formate apare **cardul descărcării**, cu progresul și butoanele de la final.
 - **Jos de tot, Salvează în**: folderul în care ajung fișierele, cu butonul **Schimbă folderul**.
 
@@ -66,7 +66,7 @@ De sus în jos:
 ## 6. Unde se salvează fișierele
 - Implicit, pe Desktop, în folderul **GMN Sound Converter**, cu câte un subfolder pentru fiecare tip: **Audio** (muzică), **Video** (clipuri) și **Poze**.
 - Secțiunea **Salvează în**, din partea de jos a ferestrei, arată mereu folderul pentru formatul ales.
-  La **Postarea întreagă** de pe Instagram apar două rânduri: **Clipurile** și **Pozele**.
+  La **Postarea întreagă** de pe Instagram și TikTok apar două rânduri: **Clipurile** și **Pozele**.
   - **Clic pe cale**: se deschide folderul.
   - **Schimbă folderul**: alegi alt loc. Alegerea e ținută minte.
 
@@ -110,6 +110,7 @@ Scrie în câmp numele contului (de exemplu `gmn.sound` sau `@gmn.sound`) și ap
 - **Momente evidențiate**: câte o miniatură pentru fiecare moment, cu titlul lui.
 - **Postări**: câte o miniatură pe postare. **▶** înseamnă clip, iar o cifră înseamnă un carusel cu atâtea elemente.
 
+**Clic pe poza de profil** o deschide mare, la rezoluția maximă (1080×1080), cu **Descarcă poza**.
 **Clic pe o miniatură** o deschide în previzualizare. **Descarcă tot** salvează tot ce e încărcat în fila respectivă,
 iar **Mai multe** încarcă următoarele postări sau momente. Ce ai descărcat primește bifa ✓.
 
@@ -125,8 +126,23 @@ iar **Mai multe** încarcă următoarele postări sau momente. Ce ai descărcat 
   între cererile către Instagram, ca să nu atragă atenția asupra contului.
 - **Conturile private** se văd doar dacă contul tău le urmărește.
 
-## 9. TikTok (în curând)
-Fila există deja și e marcată **indisponibil momentan**. Va putea descărca video fără watermark, pozele din postările cu imagini și doar sunetul.
+## 9. TikTok
+Funcționează exact ca Instagram, dar **fără cont**: TikTok arată liber conținutul public.
+
+![TikTok](docs/capturi/tiktok.png)
+
+- **Dintr-un link**: lipește linkul unui clip sau al unei postări cu poze (merg și linkurile scurte `vm.tiktok.com`) și apasă săgeata.
+  Se deschide previzualizarea, cu **Descarcă**, **Descarcă tot** și clic dreapta **Salvează ca…**.
+- **După numele contului**: scrie numele (de exemplu `gmn.sound`) și apasă săgeata. Apare fila **Postări**, câte 12 odată, cu **Mai multe**.
+  **Clic pe poza de profil** o deschide mare, cu **Descarcă poza**.
+
+### Ce primești
+- **Postarea întreagă**: clipurile **fără watermark**, la **1080p**, ca MP4 care merge peste tot (folderul **Video**).
+  TikTok oferă 1080p doar într-un format care nu merge pe toate dispozitivele, așa că aplicația îl convertește. Durează cam cât clipul.
+  La postările cu poze se descarcă toate pozele (folderul **Poze**).
+- **Doar sunetul**: MP3 cu copertă (folderul **Audio**). TikTok păstrează sunetul la cel mult 128 kbps, iar aplicația îl lasă exact așa:
+  convertit la 320 kbps ar fi doar mai mare, nu mai bun. La postările cu poze se descarcă melodia lor.
+- Prin **Salvează ca…**, clipurile sunt la 540p (varianta deja compatibilă). 1080p iese doar prin **Descarcă clipul**.
 
 ## 10. Despre calitate
 - **MP3 320 kbps** e cea mai mare calitate a formatului MP3 și merge pe orice dispozitiv.

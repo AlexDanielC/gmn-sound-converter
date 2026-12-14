@@ -360,6 +360,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .p-head { display: flex; align-items: center; gap: 14px; }
 .p-pic { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--surface-2); flex: none; }
 .p-pic:not([src]) { visibility: hidden; }
+.p-pic.can-open { cursor: zoom-in; transition: box-shadow .2s; }
+.p-pic.can-open:hover { box-shadow: 0 0 0 2px var(--amber); }
 .p-names { flex: 1; min-width: 0; }
 .p-name { font-size: 16px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-user { font-size: 13.5px; color: var(--muted); }
