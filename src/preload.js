@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('gmn', {
   igProfile: (user) => ipcRenderer.invoke('ig-profile', user),
   igSection: (user, which, page) => ipcRenderer.invoke('ig-section', user, which, page),
   igDownload: (ids, format) => ipcRenderer.invoke('ig-download', ids, format),
+  igRead: (url) => ipcRenderer.invoke('ig-read', url),
   onEngine: (fn) => ipcRenderer.on('engine', (e, s) => fn(s)),
   onJob: (fn) => ipcRenderer.on('job', (e, s) => fn(s)),
 });

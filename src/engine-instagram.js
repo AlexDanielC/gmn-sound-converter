@@ -293,7 +293,9 @@ class Instagram {
    * @returns {Promise<{ files: {file, kind, existed}[] }>}
    */
   async download(items, mode, dirs, { cookies, onProgress = () => {} } = {}) {
-    const names = fileNames(items);
+    // numele stabilite dinainte (saveName) rămân: un element dintr-un carusel își păstrează numărul
+    const computed = fileNames(items);
+    const names = items.map((it, i) => it.saveName || computed[i]);
     let work = items.map((it, i) => ({ it, name: names[i] }));
     if (mode === 'audio') {
       work = work.filter((w) => w.it.kind === 'video');

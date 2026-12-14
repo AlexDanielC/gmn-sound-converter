@@ -1,14 +1,14 @@
 // Procesul principal Electron: fereastra, setările, motorul și legătura cu interfața.
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, clipboard, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, Menu } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Engine, isYouTubeUrl, planDownload } = require('./engine');
 const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrare');
 const { Instagram } = require('./instagram');
-const { Instagram: InstagramEngine, isInstagramUrl, baseName } = require('./engine-instagram');
+const { Instagram: InstagramEngine, isInstagramUrl, baseName, fileNames } = require('./engine-instagram');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
 const SELFTEST = process.env.GMN_SELFTEST || '';
@@ -271,6 +271,27 @@ function createWindow() {
     },
   });
   win.removeMenu();
+  // Clic dreapta pe o poză sau un clip (previzualizarea Instagram): „Salvează ca…”, „Copiază poza”.
+  win.webContents.on('context-menu', (e, p) => {
+    if (!/^https:/.test(p.srcURL || '') || !['image', 'video'].includes(p.mediaType)) return;
+    const photo = p.mediaType === 'image';
+    Menu.buildFromTemplate([
+      { label: photo ? 'Salvează poza ca…' : 'Salvează clipul ca…', click: () => win.webContents.downloadURL(p.srcURL) },
+      ...(photo ? [{ label: 'Copiază poza', click: () => win.webContents.copyImageAt(p.x, p.y) }] : []),
+    ]).popup({ window: win });
+  });
+  win.webContents.session.on('will-download', (e, item) => {
+    const known = mediaNames.get(item.getURL());
+    const kind = known ? known.kind : 'photo';
+    try {
+      fs.mkdirSync(settings.folders[kind], { recursive: true });
+    } catch {}
+    item.setSaveDialogOptions({
+      title: kind === 'photo' ? 'Salvează poza' : 'Salvează clipul',
+      defaultPath: path.join(settings.folders[kind] || app.getPath('downloads'), known ? known.name : item.getFilename()),
+      buttonLabel: 'Salvează',
+    });
+  });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => {
     if (!CAPTURE_DIR) win.show();
@@ -413,25 +434,48 @@ ipcMain.handle('ig-profile', (e, username) => result(async () => {
   const cookies = await igPrepare();
   return { profile: await igRetry(() => igEngine.profile(user, cookies)) };
 }));
+// Elementele găsite primesc un id, numele final și sunt grupate pentru interfață:
+// story-uri câte unul, postări și momente evidențiate câte un grup (carusel, moment).
+// Fiecare grup duce și adresele pentru previzualizare (poza mare, clipul).
+const mediaNames = new Map(); // adresa pozei/clipului → numele propus la „Salvează ca…”
+function pack(items, which) {
+  const names = fileNames(items);
+  const groups = new Map();
+  items.forEach((it, i) => {
+    const id = String(nextItemId++);
+    it.saveName = names[i];
+    profileItems.set(id, it);
+    if (it.url) mediaNames.set(it.url, { name: `${names[i]}.${it.ext}`, kind: it.kind });
+    const key = which === 'stories' ? id : it.postId || id;
+    if (!groups.has(key)) {
+      groups.set(key, { ids: [], items: [], thumb: it.thumb, video: false, user: it.username, name: baseName(it),
+        title: which === 'highlights' ? it.highlight : '', date: it.date });
+    }
+    const g = groups.get(key);
+    g.ids.push(id);
+    g.items.push({ id, kind: it.kind, src: it.url, poster: it.thumb });
+    if (it.kind === 'video') g.video = true;
+  });
+  return [...groups.values()];
+}
 ipcMain.handle('ig-section', (e, username, which, page) => result(async () => {
   const user = cleanUser(username);
   if (!['stories', 'highlights', 'posts'].includes(which)) throw new Error('Secțiune necunoscută.');
   const per = which === 'highlights' ? 6 : 12; // momentele evidențiate se încarcă mai greu
   const cookies = await igPrepare();
   const items = await igRetry(() => igEngine.section(user, which, Number(page) || 0, cookies, per));
-  // story-uri: câte o miniatură pe element; momente și postări: câte una pe grup (carusel, moment)
-  const groups = new Map();
-  for (const it of items) {
-    const id = String(nextItemId++);
-    profileItems.set(id, it);
-    const key = which === 'stories' ? id : it.postId || id;
-    if (!groups.has(key)) groups.set(key, { ids: [], thumb: it.thumb, video: false, title: which === 'highlights' ? it.highlight : '', date: it.date });
-    const g = groups.get(key);
-    g.ids.push(id);
-    if (it.kind === 'video') g.video = true;
-  }
-  const tiles = [...groups.values()];
+  const tiles = pack(items, which);
   return { tiles, more: which !== 'stories' && tiles.length >= per };
+}));
+// Un link (postare, reel, story): doar se citește, pentru previzualizare – nu se descarcă nimic.
+ipcMain.handle('ig-read', (e, url) => result(async () => {
+  if (!isInstagramUrl(String(url || '').trim())) throw new Error('Linkul nu pare să fie o postare de pe Instagram.');
+  const cookies = await igPrepare();
+  const items = await igRetry(() => igEngine.list(String(url).trim(), cookies));
+  const tiles = pack(items, 'link');
+  // un link = o singură postare (sau toate story-urile din el)
+  const all = tiles.flatMap((t) => t.items);
+  return { post: { ...tiles[0], ids: all.map((x) => x.id), items: all, summary: InstagramEngine.summary(items) } };
 }));
 ipcMain.handle('ig-download', async (e, ids, format) => {
   const send = (msg) => !e.sender.isDestroyed() && e.sender.send('job', msg);

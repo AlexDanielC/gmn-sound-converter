@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; font-src 'self'; script-src 'self'">
+        content="default-src 'self'; img-src 'self' https: data:; media-src https:; style-src 'self'; font-src 'self'; script-src 'self'">
   <title>GMN Sound Converter</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -125,6 +125,25 @@
       <button type="button" class="ghost" id="guideClose">Închide</button>
     </div>
     <div class="guide-body" id="guideBody"></div>
+  </dialog>
+
+  <dialog class="viewer" id="viewer" aria-label="Previzualizare">
+    <div class="v-head">
+      <span class="v-title" id="vTitle"></span>
+      <span class="v-sub" id="vSub"></span>
+      <button type="button" class="ghost" id="vClose">Închide</button>
+    </div>
+    <div class="v-stage">
+      <div class="v-media" id="vMedia"></div>
+      <button type="button" class="v-nav prev" id="vPrev" aria-label="Înapoi">‹</button>
+      <button type="button" class="v-nav next" id="vNext" aria-label="Înainte">›</button>
+    </div>
+    <div class="v-foot">
+      <span class="v-status" id="vStatus"></span>
+      <button type="button" class="ghost" id="vShow" hidden>Arată fișierul</button>
+      <button type="button" class="ghost" id="vAll">Descarcă tot</button>
+      <button type="button" class="solid" id="vOne">Descarcă</button>
+    </div>
   </dialog>
 
   <script src="app.js"></script>

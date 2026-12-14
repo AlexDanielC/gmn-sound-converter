@@ -27,7 +27,7 @@ const PLATFORMS = {
     name: 'Instagram',
     ready: true,
     re: /^(https?:\/\/)?(www\.)?(instagram\.com|instagr\.am)\/\S+/i,
-    placeholder: 'Lipește linkul sau scrie numele contului (ex. nasa)',
+    placeholder: 'Lipește linkul sau scrie numele contului (ex. gmn.sound)',
     formats: [
       { id: 'post', kind: 'video', kinds: ['video', 'photo'], name: 'Postarea întreagă', sub: 'clipuri, poze, carusele și story', ready: true },
       { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3 320 kbps, cu copertă', ready: true },
@@ -59,6 +59,8 @@ const ui = {
   account: $('account'), accountText: $('accountText'), accountBtn: $('accountBtn'),
   profile: $('profile'), pPic: $('pPic'), pName: $('pName'), pUser: $('pUser'), pClose: $('pClose'), pTabs: $('pTabs'),
   pEmpty: $('pEmpty'), pGrid: $('pGrid'), pActions: $('pActions'), pMore: $('pMore'), pAll: $('pAll'),
+  viewer: $('viewer'), vTitle: $('vTitle'), vSub: $('vSub'), vClose: $('vClose'), vMedia: $('vMedia'), vPrev: $('vPrev'),
+  vNext: $('vNext'), vStatus: $('vStatus'), vShow: $('vShow'), vAll: $('vAll'), vOne: $('vOne'),
   version: $('version'), engine: $('engine'), engineText: $('engineText'),
 };
 
@@ -298,6 +300,14 @@ function setWorking(on) {
 }
 
 function showJob(m) {
+  showJobCard(m);
+  if (view && view.busy && ui.viewer.open && m.stage !== 'done' && m.stage !== 'error') {
+    ui.vStatus.className = 'v-status';
+    ui.vStatus.textContent = ui.status.textContent;
+  }
+}
+
+function showJobCard(m) {
   const j = ui.job;
   switch (m.stage) {
     case 'info':
@@ -391,6 +401,7 @@ async function startDownload() {
   const found = detectPlatform(url);
   if (!found) return note('Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.', true);
   if (!PLATFORMS[found].ready) return note(`Descărcarea de pe ${PLATFORMS[found].name} nu este disponibilă momentan.`, true);
+  if (found === 'instagram') return openPost(url); // Instagram: întâi previzualizarea, descarci doar dacă vrei
   const f = currentFormat();
   if (!f.ready) return note(`„${f.name}” vine în curând.`, true);
   note('');
@@ -533,8 +544,8 @@ function tileEl(tile) {
     b.appendChild(c);
   }
   b.insertAdjacentHTML('beforeend', '<span class="state">✓</span>');
-  b.title = tile.title || (tile.video ? 'Clip' : 'Poză') + (tile.ids.length > 1 ? ` (${tile.ids.length} elemente)` : '') + ' – clic ca să descarci';
-  b.addEventListener('click', () => downloadTiles([tile]));
+  b.title = tile.title || (tile.video ? 'Clip' : 'Poză') + (tile.ids.length > 1 ? ` (${tile.ids.length} elemente)` : '') + ' – clic ca să vezi';
+  b.addEventListener('click', () => openViewer(tile, 0));
   tile.el = b;
   return b;
 }
@@ -570,7 +581,9 @@ async function downloadTiles(tiles) {
   renderProfile();
   setTileState('…');
   lastKind = f.kind;
-  await api.igDownload(tiles.flatMap((x) => x.ids), f.id);
+  const ids = tiles.flatMap((x) => x.ids);
+  const r = await api.igDownload(ids, f.id);
+  if (r.ok) ids.forEach((id) => downloadedIds.add(id));
   activeTiles = [];
   setWorking(false);
   renderProfile();
@@ -588,6 +601,140 @@ ui.pAll.addEventListener('click', () => prof && downloadTiles(prof.tabs[prof.cur
 ui.pClose.addEventListener('click', () => {
   prof = null;
   ui.profile.hidden = true;
+});
+
+// ---------- Previzualizarea (Instagram): vezi poza sau clipul; se salvează doar dacă vrei ----------
+// Clic dreapta pe poză/clip → „Salvează ca…” (meniul vine din procesul principal).
+let view = null; // { group: { name, user, summary, items: [{ id, kind, src, poster }] }, index, busy, error }
+const downloadedIds = new Set();
+let reading = false;
+
+async function openPost(url) {
+  if (reading) return;
+  if (!igAccount.connected) return note('Conectează-te mai întâi la Instagram, cu butonul „Conectează-te” de mai jos.', true);
+  reading = true;
+  ui.go.disabled = true;
+  note('Se citește postarea…');
+  const r = await api.igRead(url);
+  reading = false;
+  ui.go.disabled = working;
+  if (!r.ok) return note(r.message, true);
+  note('');
+  ui.url.value = '';
+  onLinkChanged();
+  openViewer(r.post, 0);
+}
+
+function openViewer(group, index = 0) {
+  view = { group, index, busy: false, error: '' };
+  ui.vShow.hidden = true;
+  if (!ui.viewer.open) ui.viewer.showModal();
+  renderViewer(true);
+}
+
+function renderViewer(media = false) {
+  if (!view) return;
+  const g = view.group;
+  const n = g.items.length;
+  const it = g.items[view.index];
+  ui.vTitle.textContent = g.name || '@' + g.user;
+  ui.vSub.textContent = [g.user && '@' + g.user, n > 1 && `${view.index + 1} din ${n}`].filter(Boolean).join(' · ');
+  if (media) {
+    stopViewerMedia();
+    if (it.kind === 'video') {
+      const v = document.createElement('video');
+      v.controls = true;
+      v.autoplay = !api.captureMode;
+      v.playsInline = true;
+      if (it.poster) v.poster = it.poster;
+      v.src = it.src;
+      ui.vMedia.appendChild(v);
+    } else {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = it.src || it.poster;
+      ui.vMedia.appendChild(img);
+    }
+  }
+  ui.vPrev.hidden = view.index === 0;
+  ui.vNext.hidden = view.index >= n - 1;
+  const audio = currentFormat().id === 'audio';
+  ui.vOne.textContent = audio ? 'Descarcă sunetul (MP3)' : it.kind === 'video' ? 'Descarcă clipul' : 'Descarcă poza';
+  ui.vOne.disabled = working || (audio && it.kind !== 'video');
+  ui.vAll.hidden = n < 2;
+  ui.vAll.textContent = `Descarcă tot (${n})`;
+  ui.vAll.disabled = working;
+  if (!view.busy) {
+    const saved = downloadedIds.has(it.id);
+    ui.vStatus.className = 'v-status' + (view.error ? ' err' : saved ? ' ok' : '');
+    ui.vStatus.textContent = view.error || (saved ? '✓ Salvat' : audio && it.kind !== 'video' ? 'Poza nu are sunet.' : 'Clic dreapta pe imagine pentru „Salvează ca…”');
+  }
+}
+
+function stopViewerMedia() {
+  const v = ui.vMedia.querySelector('video');
+  if (v) {
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+  }
+  ui.vMedia.innerHTML = '';
+}
+
+function moveViewer(step) {
+  if (!view) return;
+  const i = view.index + step;
+  if (i < 0 || i >= view.group.items.length) return;
+  view.index = i;
+  view.error = '';
+  renderViewer(true);
+}
+
+async function viewerDownload(ids) {
+  if (working || !view) return;
+  const f = currentFormat();
+  view.busy = true;
+  view.error = '';
+  ui.vStatus.className = 'v-status';
+  ui.vStatus.textContent = 'Un moment…';
+  setWorking(true);
+  renderViewer();
+  lastKind = f.kind;
+  const r = await api.igDownload(ids, f.id);
+  setWorking(false);
+  if (!view) return;
+  view.busy = false;
+  if (r.ok) {
+    ids.forEach((id) => downloadedIds.add(id));
+    ui.vShow.hidden = false;
+    markTiles();
+  } else view.error = r.message;
+  renderViewer();
+}
+
+// miniaturile din profil cu toate elementele descărcate primesc bifa
+function markTiles() {
+  if (!prof || !prof.tabs) return;
+  for (const t of Object.values(prof.tabs)) for (const x of t.tiles) if (x.ids.every((id) => downloadedIds.has(id))) x.done = true;
+  renderProfile();
+}
+
+ui.vOne.addEventListener('click', () => view && viewerDownload([view.group.items[view.index].id]));
+ui.vAll.addEventListener('click', () => view && viewerDownload(view.group.items.map((x) => x.id)));
+ui.vShow.addEventListener('click', () => lastFile && api.showFile(lastFile));
+ui.vPrev.addEventListener('click', () => moveViewer(-1));
+ui.vNext.addEventListener('click', () => moveViewer(1));
+ui.vClose.addEventListener('click', () => ui.viewer.close());
+ui.viewer.addEventListener('click', (e) => {
+  if (e.target === ui.viewer) ui.viewer.close(); // clic în afara ferestrei
+});
+ui.viewer.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') moveViewer(-1);
+  if (e.key === 'ArrowRight') moveViewer(1);
+});
+ui.viewer.addEventListener('close', () => {
+  stopViewerMedia();
+  view = null;
 });
 
 // ---------- Ghidul în aplicație (copie locală a GHID_UTILIZARE.md) ----------
@@ -636,15 +783,17 @@ if (api.captureMode) {
   };
   window.gmnDemo = async (name, theme) => {
     if (ui.guide.open) ui.guide.close();
+    if (ui.viewer.open) ui.viewer.close();
     showTheme(theme);
     showEngine({ state: 'ready' });
     ui.job.hidden = true;
     ui.url.value = '';
     state.settings.folderChosen = false;
-    selectPlatform(name === 'tiktok' || name === 'instagram' ? name : name === 'profil' ? 'instagram' : 'youtube', false);
+    const insta = name === 'profil' || name === 'previzualizare';
+    selectPlatform(name === 'tiktok' || name === 'instagram' ? name : insta ? 'instagram' : 'youtube', false);
     prof = null;
     ui.profile.hidden = true;
-    igAccount = name === 'profil' ? { connected: true, username: '' } : { connected: false };
+    igAccount = insta ? { connected: true, username: '' } : { connected: false };
     state.settings.formats.youtube = name === 'video' ? 'mp4' : 'mp3';
     state.settings.quality = 'max';
     renderFormats();
@@ -656,6 +805,13 @@ if (api.captureMode) {
       ui.guide.showModal();
       ui.guideBody.scrollTop = 0;
       return;
+    }
+    if (name === 'previzualizare') {
+      const src = (k) => `https://i.ytimg.com/vi/aqz-KE-bpKQ/${k}.jpg`;
+      return openViewer({
+        name: 'contul.demo - Seara de film', user: 'contul.demo',
+        items: [{ id: 'd1', kind: 'photo', src: src('maxresdefault') }, { id: 'd2', kind: 'photo', src: src('hq1') }, { id: 'd3', kind: 'photo', src: src('hq2') }],
+      }, 0);
     }
     if (name === 'profil') {
       // date inventate; miniaturile sunt cadre din filmele demonstrative de mai sus

@@ -427,8 +427,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 }
 .tile.busy .state, .tile.done .state { display: flex; }
 .tile.done .state { background: rgba(0, 0, 0, .35); color: var(--amber); font-size: 26px; }
-.tile.skeleton { cursor: default; animation: pulse 1.2s ease-in-out infinite alternate; }
-@keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+.tile.skeleton { cursor: default; animation: skeleton 1.2s ease-in-out infinite alternate; }
+@keyframes skeleton { from { opacity: .45; } to { opacity: 1; } }
 .p-actions { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
 .solid {
   height: 36px;
@@ -549,6 +549,53 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .engine.error { color: var(--err); }
 .engine.error .dot { background: var(--err); animation: none; }
 @keyframes pulse { to { opacity: .3; } }
+
+/* ---------- Previzualizarea Instagram ---------- */
+.viewer {
+  width: min(920px, calc(100vw - 48px));
+  height: calc(100vh - 72px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text-2);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .5);
+  overflow: hidden;
+}
+.viewer[open] { display: flex; flex-direction: column; }
+.viewer::backdrop { background: rgba(0, 0, 0, .6); }
+.v-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--line); }
+.v-title { flex: 1; min-width: 0; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-sub { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+.v-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+.v-media { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.v-media img, .v-media video { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.v-loading { color: #bbb; font-size: 14px; }
+.v-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, .85);
+  color: #111;
+  font-size: 24px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.v-nav:hover { background: #fff; }
+.v-nav.prev { left: 14px; }
+.v-nav.next { right: 14px; }
+.v-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 20px; border-top: 1px solid var(--line); }
+.v-status { flex: 1; min-width: 0; font-size: 13.5px; color: var(--muted); }
+.v-status.ok { color: var(--ok, #3ecf7a); }
+.v-status.err { color: var(--err); }
 
 /* ---------- Ghidul ---------- */
 .guide {
