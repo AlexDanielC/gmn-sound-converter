@@ -8,6 +8,7 @@ const path = require('path');
 const { Engine, isYouTubeUrl, planDownload } = require('./engine');
 const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrare');
 const { Instagram } = require('./instagram');
+const { Instagram: InstagramEngine, isInstagramUrl, baseName } = require('./engine-instagram');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
 const SELFTEST = process.env.GMN_SELFTEST || '';
@@ -121,26 +122,49 @@ function startEngine() {
     throw e;
   });
   engineReady.catch(() => {}); // eroarea e deja afișată în pagină
+  startInstagramEngine();
+}
+
+// gallery-dl (Instagram): se pregătește în fundal, fără mesaje; descărcările de pe Instagram îl așteaptă.
+let igEngine;
+let igReady;
+function startInstagramEngine(force = false) {
+  if (!igEngine) igEngine = new InstagramEngine({ binDir: path.join(app.getPath('userData'), 'bin'), ffmpegPath: ffmpegPath(), engine });
+  igEngine.engine = engine;
+  igReady = igEngine.ensure({ force });
+  igReady.catch(() => {});
+}
+
+async function waitEngine() {
+  if (engineStatus.state === 'ready') return;
+  try {
+    await engineReady;
+  } catch {
+    startEngine(); // încă o încercare (ex. internetul a revenit)
+    await engineReady;
+  }
 }
 
 // ---------- Descărcarea ----------
 let busy = false;
 async function downloadItem(url, format, send) {
-  const fmt = FORMATS[format];
-  if (!fmt) throw new Error('Formatul ales nu este disponibil încă.');
-  if (!isYouTubeUrl(url)) throw new Error('Linkul nu pare să fie un clip YouTube.');
   if (busy) throw new Error('O descărcare este deja în curs. Așteaptă să se termine.');
   busy = true;
   try {
+    if (isInstagramUrl(url)) return await downloadInstagram(url, format, send);
+    return await downloadYouTube(url, format, send);
+  } finally {
+    busy = false;
+  }
+}
+
+async function downloadYouTube(url, format, send) {
+  const fmt = FORMATS[format];
+  if (!fmt) throw new Error('Formatul ales nu este disponibil încă.');
+  if (!isYouTubeUrl(url)) throw new Error('Linkul nu pare să fie un clip YouTube.');
+  {
     send({ stage: 'info' });
-    if (engineStatus.state !== 'ready') {
-      try {
-        await engineReady;
-      } catch {
-        startEngine(); // încă o încercare (ex. internetul a revenit)
-        await engineReady;
-      }
-    }
+    await waitEngine();
     const meta = await engine.info(url);
     const opts = { maxHeight: QUALITIES[settings.quality] || 0 };
     const plan = planDownload(meta.formats, fmt.kind, opts);
@@ -153,9 +177,54 @@ async function downloadItem(url, format, send) {
     }
     send({ stage: 'done', folder: fmt.folder, ...res });
     return res;
-  } finally {
-    busy = false;
   }
+}
+
+// Instagram: postarea întreagă (poze → Poze, clipuri → Video) sau doar sunetul (MP3 → Audio).
+async function downloadInstagram(url, format, send) {
+  if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil pentru Instagram.');
+  const cookies = await ig().exportCookies();
+  if (!cookies) throw new Error('Conectează-te mai întâi la Instagram, cu butonul „Conectează-te” de mai sus.');
+  send({ stage: 'info' });
+  await waitEngine();
+  try {
+    await igReady;
+  } catch {
+    startInstagramEngine();
+    await igReady.catch(() => {
+      throw new Error('Componenta pentru Instagram nu s-a putut instala. Verifică internetul și încearcă din nou.');
+    });
+  }
+  let items;
+  try {
+    items = await igEngine.list(url, cookies);
+  } catch (e) {
+    // Erori cunoscute (cont, limită, postare ștearsă, internet): le spunem direct.
+    if (/conectarea|limitează|nu există|internet|story-uri|nimic de/.test(e.message)) throw e;
+    // Altfel, probabil Instagram și-a schimbat site-ul: componenta se actualizează și mai încercăm o dată.
+    startInstagramEngine(true);
+    await igReady.catch(() => {});
+    items = await igEngine.list(url, cookies);
+  }
+  const first = items[0];
+  send({
+    stage: 'meta',
+    format,
+    meta: {
+      fileBase: baseName(first),
+      channel: '@' + first.username,
+      thumbnail: await igEngine.thumbnail(items),
+      summary: InstagramEngine.summary(items),
+    },
+  });
+  const res = await igEngine.download(items, format, settings.folders, { cookies, onProgress: (p) => send({ stage: p.phase, ...p }) });
+  if (!settings.folderChosen) {
+    settings.folderChosen = true;
+    saveSettings();
+  }
+  const f0 = res.files[0];
+  send({ stage: 'done', folder: f0.kind, file: f0.file, existed: res.files.every((f) => f.existed), count: res.files.length });
+  return { file: f0.file };
 }
 
 // ---------- Fereastra ----------

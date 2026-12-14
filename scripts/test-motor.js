@@ -27,6 +27,25 @@ const cases = [
 for (const [info, expected] of cases) assert.strictEqual(describe(info).fileBase, expected, info.title);
 console.log('✓ numele fișierelor');
 
+// 1b. Numele fișierelor de pe Instagram (date inventate)
+const { fileNames, audioName, isInstagramUrl } = require('../src/engine-instagram');
+const ig = (o) => ({ username: 'contul.demo', sub: 'post', date: '2026-12-14 18:17:09', description: '', ...o });
+assert.deepStrictEqual(fileNames([ig({ description: 'Repetiții pentru concertul de vineri 🎻🎺 #live @prieten' })]),
+  ['contul.demo - Repetiții pentru concertul de vineri']);
+assert.deepStrictEqual(fileNames([ig({ description: '🔥🔥' })]), ['contul.demo - 14.12.2026']);
+assert.deepStrictEqual(fileNames([ig({ description: 'Seara' }), ig({ description: 'Seara' })]),
+  ['contul.demo - Seara (1)', 'contul.demo - Seara (2)']);
+assert.deepStrictEqual(fileNames([ig({ sub: 'stories' })]), ['contul.demo - story 14.12.2026']);
+assert.deepStrictEqual(fileNames([ig({ sub: 'highlights', highlight: 'Turneu ✈️' })]), ['contul.demo - Turneu 14.12.2026']);
+assert.strictEqual(fileNames([ig({ description: 'un text foarte lung care continuă mult peste limita de șaizeci de caractere a numelui' })])[0],
+  'contul.demo - un text foarte lung care continuă mult peste limita de');
+assert.strictEqual(audioName(ig({ audioArtist: 'Inna', audioTitle: 'Up' }), 'x').fileBase, 'Inna - Up');
+assert.strictEqual(audioName(ig({ audioArtist: 'contul.demo', audioTitle: 'Original audio' }), 'contul.demo - Seara').fileBase, 'contul.demo - Seara');
+for (const u of ['https://www.instagram.com/p/AbC_1-x/', 'instagram.com/reel/AbC123/', 'https://www.instagram.com/contul.demo/reel/AbC/',
+  'https://www.instagram.com/stories/contul.demo/123/', 'https://www.instagram.com/stories/highlights/123/']) assert.ok(isInstagramUrl(u), u);
+assert.ok(!isInstagramUrl('https://www.instagram.com/contul.demo/'));
+console.log('✓ numele fișierelor de pe Instagram');
+
 // 2. Alegerea formatelor (lista reală, prescurtată, de la „Big Buck Bunny 4K”)
 const F = (id, vcodec, acodec, height, fps, size, extra = {}) =>
   ({ id, vcodec, acodec, height, fps, tbr: size / 10, abr: extra.abr || 0, size, lang: -1, hls: !!extra.hls, channels: extra.ch || 2 });

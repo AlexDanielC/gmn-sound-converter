@@ -362,6 +362,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   border: 1px solid var(--line);
   background: var(--surface);
 }
+.dest-rows { display: grid; gap: 8px; }
+.dest-kind { flex: none; min-width: 58px; font-size: 13.5px; color: var(--muted); }
 .dest-icon { width: 20px; height: 20px; flex: none; color: var(--accent-text); }
 .dest-path {
   flex: 1;

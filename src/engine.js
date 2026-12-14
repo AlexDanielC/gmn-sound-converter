@@ -7,6 +7,7 @@ const path = require('path');
 const https = require('https');
 const { spawn } = require('child_process');
 
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe';
 
 // Linkuri YouTube acceptate: youtube.com/watch, youtu.be, shorts, music.youtube.com, live, embed.
@@ -88,7 +89,7 @@ function downloadFile(url, dest, onProgress, redirects = 0) {
   return new Promise((resolve, reject) => {
     if (redirects > 8) return reject(new Error('Prea multe redirecționări'));
     https
-      .get(url, { headers: { 'User-Agent': 'GMN-Sound-Converter' } }, (res) => {
+      .get(url, { headers: { 'User-Agent': UA } }, (res) => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
           res.resume();
           const next = new URL(res.headers.location, url).toString();
@@ -200,13 +201,15 @@ class Engine {
     this.current = null; // procesul de descărcare în curs
   }
 
-  baseArgs() {
+  // cookies: fișierul cookies.txt al unui cont conectat (Instagram); YouTube nu are nevoie.
+  baseArgs(cookies) {
     return [
       '--encoding', 'utf-8',
       '--no-warnings',
       '--no-playlist',
       '--ffmpeg-location', this.ffmpegPath,
       '--js-runtimes', `node:${this.jsRuntime}`,
+      ...(cookies ? ['--cookies', cookies] : []),
     ];
   }
 
@@ -261,8 +264,8 @@ class Engine {
   }
 
   /** Informațiile clipului (titlu, canal, durată, copertă) și lista formatelor (rămâne în procesul principal). */
-  async info(url) {
-    const out = await this.run([...this.baseArgs(), '-J', url]);
+  async info(url, { cookies } = {}) {
+    const out = await this.run([...this.baseArgs(cookies), '-J', url]);
     const j = JSON.parse(out);
     return {
       id: j.id,
@@ -294,7 +297,7 @@ class Engine {
    * @param {object} meta     rezultatul lui info()
    * @param {'mp3'|'m4a'|'mp4'} kind
    * @param {string} outDir
-   * @param {object} [opts]   { maxHeight } pentru mp4 (0 = cea mai bună)
+   * @param {object} [opts]   { maxHeight } pentru mp4 (0 = cea mai bună), { cookies } pentru conturi conectate
    * @param {function} [onProgress] ({ phase, part, percent, speed, eta })
    * @returns {Promise<{file: string, existed: boolean}>}
    */
@@ -307,7 +310,7 @@ class Engine {
     const esc = (s) => String(s).replace(/%/g, '%%').replace(/:/g, '\\:');
     const squareCover = ['--ppa', 'ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf "crop=min(iw\\,ih):min(iw\\,ih)"'];
     const args = [
-      ...this.baseArgs(),
+      ...this.baseArgs(opts.cookies),
       '--newline', '--progress', '--quiet',
       '--progress-template',
       'download:GMNP|%(info.format_id)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s',
@@ -394,4 +397,4 @@ function lastError(stderr) {
   return raw;
 }
 
-module.exports = { Engine, isYouTubeUrl, describe, cleanTitle, safeFileName, planDownload };
+module.exports = { Engine, isYouTubeUrl, describe, cleanTitle, safeFileName, planDownload, downloadFile };

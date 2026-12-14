@@ -25,11 +25,12 @@ const PLATFORMS = {
   },
   instagram: {
     name: 'Instagram',
+    ready: true,
     re: /^(https?:\/\/)?(www\.)?(instagram\.com|instagr\.am)\/\S+/i,
     placeholder: 'Lipește aici linkul de pe Instagram',
     formats: [
-      { id: 'post', kind: 'video', name: 'Postarea întreagă', sub: 'clipuri, poze, carusele și story' },
-      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3 320 kbps' },
+      { id: 'post', kind: 'video', kinds: ['video', 'photo'], name: 'Postarea întreagă', sub: 'clipuri, poze, carusele și story', ready: true },
+      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3 320 kbps, cu copertă', ready: true },
     ],
   },
   tiktok: {
@@ -50,7 +51,7 @@ const KIND_LABEL = { audio: 'Salvează muzica în', video: 'Salvează clipurile 
 const ui = {
   platforms: $('platforms'), form: $('linkForm'), url: $('url'), paste: $('paste'), go: $('go'), note: $('note'),
   formats: $('formats'), unavailable: $('unavailable'), unavailableText: $('unavailableText'),
-  destLabel: $('destLabel'), destPath: $('destPath'), changeFolder: $('changeFolder'), destHint: $('destHint'),
+  destLabel: $('destLabel'), destRows: $('destRows'), destHint: $('destHint'),
   job: $('job'), thumb: $('jobThumb'), title: $('jobTitle'), meta: $('jobMeta'), bar: $('jobBar'),
   status: $('jobStatus'), actions: $('jobActions'), play: $('play'), showFile: $('showFile'),
   guideBtn: $('guideBtn'), guide: $('guide'), guideBody: $('guideBody'), guideClose: $('guideClose'),
@@ -192,11 +193,29 @@ ui.accountBtn.addEventListener('click', async () => {
   renderAccount();
 });
 
+// Unde se salvează: un rând pe tip de fișier (la „Postarea întreagă” de pe Instagram: clipuri și poze).
+const KIND_SHORT = { audio: 'Muzica', video: 'Clipurile', photo: 'Pozele' };
 function renderDest() {
-  const kind = currentFormat().kind;
-  ui.destLabel.textContent = KIND_LABEL[kind];
-  ui.destPath.textContent = shortPath(state.settings.folders[kind]);
-  ui.destPath.title = `${state.settings.folders[kind]}\nClic ca să deschizi folderul`;
+  const f = currentFormat();
+  const kinds = f.kinds || [f.kind];
+  ui.destLabel.textContent = kinds.length > 1 ? 'Salvează în' : KIND_LABEL[f.kind];
+  ui.destRows.innerHTML = '';
+  for (const kind of kinds) {
+    const row = document.createElement('div');
+    row.className = 'dest';
+    row.innerHTML = '<svg class="dest-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v10H3z"/></svg>' +
+      (kinds.length > 1 ? `<span class="dest-kind">${KIND_SHORT[kind]}</span>` : '') +
+      '<button type="button" class="dest-path"></button><button type="button" class="ghost">Schimbă folderul</button>';
+    const [pathBtn, change] = row.querySelectorAll('button');
+    pathBtn.textContent = shortPath(state.settings.folders[kind]);
+    pathBtn.title = `${state.settings.folders[kind]}\nClic ca să deschizi folderul`;
+    pathBtn.addEventListener('click', () => api.openFolder(kind));
+    change.addEventListener('click', async () => {
+      state.settings = await api.chooseFolder(kind);
+      renderDest();
+    });
+    ui.destRows.appendChild(row);
+  }
   ui.destHint.hidden = state.settings.folderChosen;
 }
 
@@ -214,11 +233,6 @@ async function selectFormat(id) {
   state.settings = await api.setPref('format', { platform: state.platform, format: id });
 }
 
-ui.changeFolder.addEventListener('click', async () => {
-  state.settings = await api.chooseFolder(currentFormat().kind);
-  renderDest();
-});
-ui.destPath.addEventListener('click', () => api.openFolder(currentFormat().kind));
 
 // ---------- Câmpul de link: „Lipește” când e gol, săgeata „Descarcă” când are text ----------
 function detectPlatform(text) {
@@ -286,7 +300,7 @@ function showJob(m) {
       j.hidden = false;
       j.className = 'job';
       ui.thumb.removeAttribute('src');
-      ui.title.textContent = 'Se citesc detaliile clipului…';
+      ui.title.textContent = 'Se citesc detaliile…';
       ui.meta.textContent = '';
       ui.bar.parentElement.classList.add('indeterminate');
       ui.bar.style.width = '';
@@ -299,7 +313,12 @@ function showJob(m) {
       if (m.format === 'mp4') what = 'MP4' + (c.height ? ` · ${c.height}p` : '') + (c.fps > 30 ? ` · ${c.fps} fps` : '');
       if (m.format === 'original') what = 'M4A' + (c.abr ? ` · ${c.abr} kbps` : '');
       ui.title.textContent = m.meta.fileBase;
-      ui.meta.textContent = `${m.meta.channel} · ${fmtDuration(m.meta.duration)} · ${what}` + (c.size ? ` · ${fmtSize(c.size)}` : '');
+      if (m.meta.summary) {
+        // Instagram: contul și ce conține postarea
+        ui.meta.textContent = `${m.meta.channel} · ${m.meta.summary}` + (m.format === 'audio' ? ' · MP3 320 kbps' : '');
+      } else {
+        ui.meta.textContent = `${m.meta.channel} · ${fmtDuration(m.meta.duration)} · ${what}` + (c.size ? ` · ${fmtSize(c.size)}` : '');
+      }
       jobFormat = m.format;
       if (m.meta.thumbnail) ui.thumb.src = m.meta.thumbnail;
       ui.status.textContent = 'Începe descărcarea…';
@@ -308,7 +327,8 @@ function showJob(m) {
     case 'download':
       ui.bar.parentElement.classList.remove('indeterminate');
       ui.bar.style.width = `${Math.round(m.percent * 100)}%`;
-      ui.status.textContent = `${jobFormat === 'mp4' ? (m.part === 'video' ? 'Se descarcă imaginea' : 'Se descarcă sunetul') : 'Se descarcă'}… ${Math.round(m.percent * 100)}%` +
+      ui.status.textContent = (m.total > 1 ? `${m.index} din ${m.total} · ` : '') +
+        `${jobFormat === 'mp4' ? (m.part === 'video' ? 'Se descarcă imaginea' : 'Se descarcă sunetul') : 'Se descarcă'}… ${Math.round(m.percent * 100)}%` +
         (m.speed ? ` · ${fmtSpeed(m.speed)}` : '') + (m.eta ? ` · ${fmtEta(m.eta)}` : '');
       break;
     case 'convert':
@@ -317,7 +337,7 @@ function showJob(m) {
     case 'finish':
       ui.bar.parentElement.classList.add('indeterminate');
       ui.status.textContent = {
-        convert: jobFormat === 'original' ? 'Se salvează ca M4A și se adaugă coperta…' : 'Se convertește în MP3 320 kbps și se adaugă coperta…',
+        convert: jobFormat === 'audio' ? 'Se convertește în MP3 320 kbps și se adaugă coperta…' : jobFormat === 'original' ? 'Se salvează ca M4A și se adaugă coperta…' : 'Se convertește în MP3 320 kbps și se adaugă coperta…',
         merge: 'Se îmbină imaginea cu sunetul…',
         recode: 'Se convertește într-un format compatibil peste tot (poate dura câteva minute)…',
         finish: 'Se adaugă coperta și titlul…',
@@ -329,7 +349,9 @@ function showJob(m) {
       ui.bar.parentElement.classList.remove('indeterminate');
       ui.bar.style.width = '100%';
       lastKind = m.folder || lastKind;
-      ui.status.textContent = m.existed ? '✓ Fișierul era deja în folder' : '✓ Gata, fișierul e salvat';
+      ui.status.textContent = m.count > 1
+        ? (m.existed ? `✓ Toate cele ${m.count} fișiere erau deja în folder` : `✓ Gata, ${m.count} fișiere salvate`)
+        : (m.existed ? '✓ Fișierul era deja în folder' : '✓ Gata, fișierul e salvat');
       ui.actions.hidden = false;
       state.settings.folderChosen = true;
       renderDest();
@@ -339,7 +361,7 @@ function showJob(m) {
       j.className = 'job error';
       ui.bar.parentElement.classList.remove('indeterminate');
       ui.bar.style.width = '100%';
-      if (ui.title.textContent === 'Se citesc detaliile clipului…') ui.title.textContent = 'Descărcarea nu a reușit';
+      if (ui.title.textContent === 'Se citesc detaliile…') ui.title.textContent = 'Descărcarea nu a reușit';
       ui.status.textContent = m.message;
       ui.actions.hidden = true;
       break;
