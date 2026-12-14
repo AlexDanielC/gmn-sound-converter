@@ -33,6 +33,7 @@ class Instagram {
     try {
       info = JSON.parse(fs.readFileSync(this.infoFile, 'utf8'));
     } catch {}
+    await this.exportCookies().catch(() => {}); // sesiunea la zi pentru motoare
     return { connected: true, username: info.username || '' };
   }
 
@@ -78,20 +79,32 @@ class Instagram {
     return this.pending;
   }
 
-  // Numele contului (@...), cerut o singură dată după conectare.
+  // Numele contului (@...), cerut o singură dată după conectare. Dacă Instagram nu-l dă, bara arată
+  // doar „Conectat la Instagram” (nu insistăm: cererile repetate pot atrage restricții pe cont).
   async fetchUsername() {
     let username = '';
-    try {
-      const [id] = await this.ses.cookies.get({ url: 'https://www.instagram.com', name: 'ds_user_id' });
-      if (id) {
-        const r = await this.ses.fetch(`https://i.instagram.com/api/v1/users/${id.value}/info/`, {
-          headers: { 'X-IG-App-ID': APP_ID },
+    const [id] = await this.ses.cookies.get({ url: 'https://www.instagram.com', name: 'ds_user_id' });
+    const [csrf] = await this.ses.cookies.get({ url: 'https://www.instagram.com', name: 'csrftoken' });
+    const urls = [
+      id && `https://www.instagram.com/api/v1/users/${id.value}/info/`,
+    ].filter(Boolean);
+    for (const url of urls) {
+      try {
+        const r = await this.ses.fetch(url, {
+          headers: {
+            'X-IG-App-ID': APP_ID,
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': csrf ? csrf.value : '',
+            Referer: 'https://www.instagram.com/',
+          },
         });
         if (r.ok) username = ((await r.json()).user || {}).username || '';
-      }
-    } catch {}
+      } catch {}
+      if (username) break;
+    }
     fs.mkdirSync(this.dataDir, { recursive: true });
     fs.writeFileSync(this.infoFile, JSON.stringify({ username }));
+    return username;
   }
 
   // Scrie cookie-urile curente în formatul Netscape (cookies.txt), citit de yt-dlp și gallery-dl.
