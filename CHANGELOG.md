@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## v0.7.1 – 15.12.2026
+- Informarea despre descărcările repetate spune acum simplu **„Ai mai descărcat asta pe … (MP3)”**, fără „piesa” sau „clipul”: poate fi orice video, nu doar muzică.
+
 ## v0.7.0 – 15.12.2026 · Coada de descărcări, istoricul
 - **Coada de descărcări**: poți adăuga linkuri cât timp se descarcă altceva. Se descarcă pe rând, una câte una.
   - Poți lipi **mai multe linkuri YouTube deodată** (copiate împreună, pe rânduri sau separate prin spațiu).
@@ -9,7 +12,7 @@
   - În listă se văd ultimele 5; restul, la **Vezi tot**.
   - Dacă un fișier a fost mutat sau șters, cardul spune **„Fișierul nu mai există”**.
   - **Golește istoricul** șterge doar lista, nu și fișierele.
-- **„Ai mai descărcat piesa asta pe … (MP3)”**: o informare pe card când pui din nou ceva descărcat deja. Nu oprește descărcarea.
+- **„Ai mai descărcat asta pe … (MP3)”**: o informare pe card când pui din nou ceva descărcat deja. Nu oprește descărcarea.
   La Instagram și TikTok, postările descărcate deja au bifa ✓ în grila contului, iar previzualizarea spune când le-ai descărcat.
 - **Linkul copiat** apare singur în câmp când revii în aplicație (doar dacă e gol). Se descarcă numai după ce apeși săgeata.
 - **Link tras cu mouse-ul** din browser în fereastră: YouTube începe direct, Instagram și TikTok se deschid în previzualizare.

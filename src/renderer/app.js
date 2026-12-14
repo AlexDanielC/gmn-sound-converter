@@ -316,14 +316,13 @@ const FORMAT_LABEL = { mp3: 'MP3', mp4: 'MP4', original: 'M4A', audio: 'MP3', po
 const isLive = (j) => j.state === 'waiting' || j.state === 'running';
 const isGallery = (j) => j.platform === 'instagram' || j.platform === 'tiktok';
 
-// „Ai mai descărcat piesa asta pe 12.12.2026 (MP3)” – doar o informare, nu oprește nimic.
+// „Ai mai descărcat asta pe 12.12.2026 (MP3)” – doar o informare, nu oprește nimic.
 function dupText(j) {
   const d = j.dup;
   if (!d) return '';
-  const what = isGallery(j) ? 'postarea asta' : j.format === 'mp4' ? 'clipul acesta' : 'piesa asta';
-  if (d.inQueue) return `ℹ Ai pus deja ${what} în coadă.`;
+  if (d.inQueue) return 'ℹ Ai pus deja asta în coadă.';
   const fmt = d.format === 'post' ? '' : ` (${FORMAT_LABEL[d.format] || d.format})`;
-  return `ℹ Ai mai descărcat ${what} pe ${fmtDate(d.date)}${fmt}.`;
+  return `ℹ Ai mai descărcat asta pe ${fmtDate(d.date)}${fmt}.`;
 }
 
 function metaText(j) {
@@ -846,7 +845,7 @@ function renderViewer(media = false) {
   ui.vAll.textContent = `Descarcă tot (${n})`;
   const job = view.jobId && live.get(view.jobId);
   const saved = downloadedIds.has(it.id);
-  const prev = g.prev && g.prev.date && !saved ? `Ai mai descărcat postarea asta pe ${fmtDate(g.prev.date)}. ` : '';
+  const prev = g.prev && g.prev.date && !saved ? `Ai mai descărcat asta pe ${fmtDate(g.prev.date)}. ` : '';
   ui.vStatus.className = 'v-status' + (view.error ? ' err' : saved && !job ? ' ok' : '');
   ui.vStatus.textContent = view.error || (job ? statusText(job) : saved ? '✓ Salvat'
     : it.kind === 'video' && !it.src ? 'Se încarcă clipul…'
