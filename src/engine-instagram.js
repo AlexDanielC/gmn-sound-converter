@@ -45,20 +45,23 @@ function baseName(item) {
   return safeFileName(`${user} - ${text}`.trim());
 }
 
-/** Numele finale (fără extensie): elementele cu același nume (carusele, story-uri din aceeași zi) se numerotează. */
+/**
+ * Numele finale (fără extensie): elementele cu același nume (carusele, story-uri din aceeași zi) se numerotează.
+ * Melodia unei postări cu poze (TikTok, kind „audio”) nu intră în numerotare.
+ */
 function fileNames(items) {
   const bases = items.map(baseName);
   const total = {};
-  bases.forEach((b) => (total[b] = (total[b] || 0) + 1));
+  bases.forEach((b, i) => items[i].kind !== 'audio' && (total[b] = (total[b] || 0) + 1));
   const seen = {};
-  return bases.map((b) => (total[b] > 1 ? `${b} (${(seen[b] = (seen[b] || 0) + 1)})` : b));
+  return bases.map((b, i) => (items[i].kind !== 'audio' && total[b] > 1 ? `${b} (${(seen[b] = (seen[b] || 0) + 1)})` : b));
 }
 
 /** Numele pentru „Doar sunetul”: „Artist - Piesă” dacă reel-ul are o melodie cunoscută, altfel ca mai sus. */
 function audioName(item, fallback) {
   const artist = cleanTitle(item.audioArtist);
   const title = cleanTitle(item.audioTitle);
-  if (artist && title && !/original audio|audio original|sunet original/i.test(title)) {
+  if (artist && title && !/original (audio|sound)|(audio|sonido|sunet|son|suono|som) original/i.test(title)) {
     return { fileBase: safeFileName(`${artist} - ${title}`), artist, title };
   }
   return { fileBase: fallback, artist: item.username, title: fallback.replace(/^.*? - /, '') };
@@ -298,8 +301,11 @@ class Instagram {
     const names = items.map((it, i) => it.saveName || computed[i]);
     let work = items.map((it, i) => ({ it, name: names[i] }));
     if (mode === 'audio') {
-      work = work.filter((w) => w.it.kind === 'video');
+      // sunetul vine din clipuri sau din melodia unei postări cu poze (TikTok)
+      work = work.filter((w) => w.it.kind === 'video' || w.it.kind === 'audio');
       if (!work.length) throw new Error('Postarea are doar poze, deci nu are sunet de descărcat.');
+    } else {
+      work = work.filter((w) => w.it.kind !== 'audio');
     }
     const files = [];
     const total = work.length;
@@ -379,4 +385,4 @@ class Instagram {
   }
 }
 
-module.exports = { Instagram, isInstagramUrl, baseName, fileNames, shortText, audioName };
+module.exports = { Instagram, isInstagramUrl, baseName, fileNames, shortText, audioName, runProcess, translate, getBuffer };

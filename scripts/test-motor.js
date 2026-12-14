@@ -46,6 +46,16 @@ for (const u of ['https://www.instagram.com/p/AbC_1-x/', 'instagram.com/reel/AbC
 assert.ok(!isInstagramUrl('https://www.instagram.com/contul.demo/'));
 console.log('✓ numele fișierelor de pe Instagram');
 
+// 1c. TikTok: linkuri, melodia postărilor cu poze în afara numerotării, „sunet original”
+const { isTikTokUrl } = require('../src/engine-tiktok');
+for (const u of ['https://www.tiktok.com/@contul.demo/video/7659741738269117698', 'tiktok.com/@contul_demo_/photo/7240568259186019630',
+  'https://vm.tiktok.com/ZMabc123/', 'https://www.tiktok.com/t/ZTabc123/']) assert.ok(isTikTokUrl(u), u);
+assert.ok(!isTikTokUrl('https://www.tiktok.com/@contul.demo'));
+assert.deepStrictEqual(fileNames([ig({ description: 'Vara' }), ig({ description: 'Vara' }), ig({ description: 'Vara', kind: 'audio' })]),
+  ['contul.demo - Vara (1)', 'contul.demo - Vara (2)', 'contul.demo - Vara']);
+assert.strictEqual(audioName(ig({ audioArtist: 'Cineva', audioTitle: 'sonido original' }), 'contul.demo - Vara').fileBase, 'contul.demo - Vara');
+console.log('✓ TikTok: linkuri și nume');
+
 // 2. Alegerea formatelor (lista reală, prescurtată, de la „Big Buck Bunny 4K”)
 const F = (id, vcodec, acodec, height, fps, size, extra = {}) =>
   ({ id, vcodec, acodec, height, fps, tbr: size / 10, abr: extra.abr || 0, size, lang: -1, hls: !!extra.hls, channels: extra.ch || 2 });

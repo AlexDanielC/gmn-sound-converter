@@ -35,12 +35,12 @@ const PLATFORMS = {
   },
   tiktok: {
     name: 'TikTok',
+    ready: true,
     re: /^(https?:\/\/)?((www|m|vm|vt)\.)?tiktok\.com\/\S+/i,
-    placeholder: 'Lipește aici linkul de pe TikTok',
+    placeholder: 'Lipește linkul sau scrie numele contului (ex. gmn.sound)',
     formats: [
-      { id: 'video', kind: 'video', name: 'Video', sub: 'fără watermark' },
-      { id: 'photo', kind: 'photo', name: 'Poze', sub: 'din postările cu imagini' },
-      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3' },
+      { id: 'post', kind: 'video', kinds: ['video', 'photo'], name: 'Postarea întreagă', sub: 'clipuri fără watermark și postări cu poze', ready: true },
+      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3 la calitatea originală, cu copertă', ready: true },
     ],
   },
 };
@@ -249,7 +249,7 @@ function onLinkChanged() {
   ui.go.hidden = !text;
   note('');
   let found = detectPlatform(text);
-  if (!found && /^@[\w.]{1,30}$/.test(text)) found = 'instagram'; // „@cont” = un cont de Instagram
+  if (!found && /^@[\w.]{1,30}$/.test(text) && state.platform === 'youtube') found = 'instagram'; // „@cont” pe YouTube = Instagram
   if (found && found !== state.platform) selectPlatform(found, true);
   if (found && !PLATFORMS[found].ready) note(`Linkurile de pe ${PLATFORMS[found].name} vor funcționa într-o versiune următoare.`);
 }
@@ -396,12 +396,12 @@ async function startDownload() {
     note('Lipește mai întâi un link.', true);
     return ui.url.focus();
   }
-  const user = igUsername(url);
-  if (user) return openProfile(user);
+  const acc = accountFromText(url);
+  if (acc) return openProfile(acc.user, acc.platform);
   const found = detectPlatform(url);
   if (!found) return note('Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.', true);
   if (!PLATFORMS[found].ready) return note(`Descărcarea de pe ${PLATFORMS[found].name} nu este disponibilă momentan.`, true);
-  if (found === 'instagram') return openPost(url); // Instagram: întâi previzualizarea, descarci doar dacă vrei
+  if (found === 'instagram' || found === 'tiktok') return openPost(url, found); // întâi previzualizarea, descarci doar dacă vrei
   const f = currentFormat();
   if (!f.ready) return note(`„${f.name}” vine în curând.`, true);
   note('');
@@ -430,17 +430,28 @@ ui.play.addEventListener('click', async () => {
 
 // ---------- Profilul de Instagram: scrii numele contului → story-uri, momente evidențiate, postări ----------
 const IG_RESERVED = /^(p|reel|reels|tv|stories|explore|accounts|direct|about|legal|developer)$/i;
-/** Numele contului din „nasa”, „@nasa” sau „instagram.com/nasa/”; altfel null. */
-function igUsername(text) {
+/**
+ * Un cont din text: „gmn.sound”, „@gmn.sound”, „instagram.com/gmn.sound/” sau „tiktok.com/@gmn.sound”.
+ * Rezultat: { user, platform } sau null. Un nume simplu ține de fila aleasă (Instagram sau TikTok);
+ * „@nume” pe fila YouTube înseamnă Instagram.
+ */
+function accountFromText(text) {
   const t = text.trim();
   let m = t.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{1,30})\/?(?:\?.*)?$/i);
-  if (m && !IG_RESERVED.test(m[1])) return m[1].toLowerCase();
+  if (m && !IG_RESERVED.test(m[1])) return { user: m[1].toLowerCase(), platform: 'instagram' };
+  m = t.match(/^(?:https?:\/\/)?(?:www\.|m\.)?tiktok\.com\/@([A-Za-z0-9._]{1,30})\/?(?:\?.*)?$/i);
+  if (m) return { user: m[1].toLowerCase(), platform: 'tiktok' };
   m = t.match(/^@?([A-Za-z0-9._]{1,30})$/);
-  if (m && (t.startsWith('@') || state.platform === 'instagram') && !/^\d+$/.test(m[1])) return m[1].toLowerCase();
+  if (!m || /^\d+$/.test(m[1])) return null;
+  if (state.platform === 'tiktok') return { user: m[1].toLowerCase(), platform: 'tiktok' };
+  if (state.platform === 'instagram' || t.startsWith('@')) return { user: m[1].toLowerCase(), platform: 'instagram' };
   return null;
 }
 
-const SECTIONS = [['stories', 'Story-uri active'], ['highlights', 'Momente evidențiate'], ['posts', 'Postări']];
+const SECTIONS = {
+  instagram: [['stories', 'Story-uri active'], ['highlights', 'Momente evidențiate'], ['posts', 'Postări']],
+  tiktok: [['posts', 'Postări']],
+};
 const EMPTY = {
   stories: 'Contul nu are story-uri active acum (story-urile dispar după 24 de ore).',
   highlights: 'Contul nu are momente evidențiate.',
@@ -449,11 +460,11 @@ const EMPTY = {
 let prof = null; // { username, fullName, pic, isPrivate, posts, hasStories, current, tabs: { stories: {tiles, page, more, loading, error} … } }
 let activeTiles = []; // miniaturile descărcate acum (primesc progresul și bifa)
 
-async function openProfile(user) {
-  if (state.platform !== 'instagram') selectPlatform('instagram', true);
+async function openProfile(user, platform = 'instagram') {
+  if (state.platform !== platform) selectPlatform(platform, true);
   note('');
-  if (!igAccount.connected) return note('Conectează-te mai întâi la Instagram, cu butonul „Conectează-te” de mai jos.', true);
-  prof = { username: user, loading: true };
+  if (platform === 'instagram' && !igAccount.connected) return note('Conectează-te mai întâi la Instagram, cu butonul „Conectează-te” de mai jos.', true);
+  prof = { username: user, platform, loading: true };
   ui.profile.hidden = false;
   ui.pPic.removeAttribute('src');
   ui.pName.textContent = `Se caută @${user}…`;
@@ -462,15 +473,15 @@ async function openProfile(user) {
   ui.pEmpty.hidden = true;
   ui.pActions.hidden = true;
   renderSkeleton(6);
-  const r = await api.igProfile(user);
-  if (prof?.username !== user) return; // între timp s-a cerut alt cont
+  const r = await api.igProfile(user, platform);
+  if (prof?.username !== user || prof?.platform !== platform) return; // între timp s-a cerut alt cont
   if (!r.ok) {
     ui.profile.hidden = true;
     prof = null;
     return note(r.message, true);
   }
   const tab = () => ({ tiles: [], page: 0, more: true, loading: false, loaded: false, error: '' });
-  prof = { ...r.profile, current: r.profile.hasStories ? 'stories' : 'posts', tabs: { stories: tab(), highlights: tab(), posts: tab() } };
+  prof = { ...r.profile, platform, current: r.profile.hasStories ? 'stories' : 'posts', tabs: { stories: tab(), highlights: tab(), posts: tab() } };
   ui.url.value = '';
   onLinkChanged();
   if (r.profile.pic) ui.pPic.src = r.profile.pic;
@@ -483,7 +494,7 @@ async function openProfile(user) {
 function renderProfile() {
   if (!prof || !prof.tabs) return;
   ui.pTabs.innerHTML = '';
-  for (const [id, label] of SECTIONS) {
+  for (const [id, label] of SECTIONS[prof.platform || 'instagram']) {
     const t = prof.tabs[id];
     const b = document.createElement('button');
     b.type = 'button';
@@ -512,7 +523,7 @@ function renderProfile() {
   ui.pMore.hidden = !t.more || !t.loaded;
   ui.pMore.disabled = t.loading;
   ui.pAll.disabled = working;
-  const total = t.tiles.reduce((n, x) => n + x.ids.length, 0);
+  const total = t.tiles.reduce((n, x) => n + x.items.length, 0);
   ui.pAll.textContent = `Descarcă tot (${total})`;
 }
 
@@ -535,8 +546,9 @@ function tileEl(tile) {
   img.referrerPolicy = 'no-referrer';
   if (tile.thumb) img.src = tile.thumb;
   b.appendChild(img);
-  const badge = tile.ids.length > 1 ? `${tile.ids.length}` : tile.video ? '▶' : '';
-  if (badge) b.insertAdjacentHTML('beforeend', `<span class="badge">${tile.video && tile.ids.length > 1 ? '▶ ' : ''}${badge}</span>`);
+  const n = tile.items.length;
+  const badge = n > 1 ? `${n}` : tile.video ? '▶' : '';
+  if (badge) b.insertAdjacentHTML('beforeend', `<span class="badge">${tile.video && n > 1 ? '▶ ' : ''}${badge}</span>`);
   if (tile.title) {
     const c = document.createElement('span');
     c.className = 'caption';
@@ -544,7 +556,7 @@ function tileEl(tile) {
     b.appendChild(c);
   }
   b.insertAdjacentHTML('beforeend', '<span class="state">✓</span>');
-  b.title = tile.title || (tile.video ? 'Clip' : 'Poză') + (tile.ids.length > 1 ? ` (${tile.ids.length} elemente)` : '') + ' – clic ca să vezi';
+  b.title = tile.title || (tile.video ? 'Clip' : 'Poză') + (n > 1 ? ` (${n} elemente)` : '') + ' – clic ca să vezi';
   b.addEventListener('click', () => openViewer(tile, 0));
   tile.el = b;
   return b;
@@ -556,9 +568,10 @@ async function loadSection(which) {
   t.loading = true;
   t.error = '';
   const user = prof.username;
+  const platform = prof.platform;
   renderProfile();
-  const r = await api.igSection(user, which, t.page);
-  if (prof?.username !== user) return;
+  const r = await api.igSection(user, which, t.page, platform);
+  if (prof?.username !== user || prof?.platform !== platform) return;
   t.loading = false;
   t.loaded = true;
   if (r.ok) {
@@ -609,9 +622,9 @@ let view = null; // { group: { name, user, summary, items: [{ id, kind, src, pos
 const downloadedIds = new Set();
 let reading = false;
 
-async function openPost(url) {
+async function openPost(url, platform = 'instagram') {
   if (reading) return;
-  if (!igAccount.connected) return note('Conectează-te mai întâi la Instagram, cu butonul „Conectează-te” de mai jos.', true);
+  if (platform === 'instagram' && !igAccount.connected) return note('Conectează-te mai întâi la Instagram, cu butonul „Conectează-te” de mai jos.', true);
   reading = true;
   ui.go.disabled = true;
   note('Se citește postarea…');
@@ -647,7 +660,8 @@ function renderViewer(media = false) {
       v.autoplay = !api.captureMode;
       v.playsInline = true;
       if (it.poster) v.poster = it.poster;
-      v.src = it.src;
+      if (it.src) v.src = it.src;
+      else loadPlayable(it, v); // TikTok: adresa clipului se cere abia acum
       ui.vMedia.appendChild(v);
     } else {
       const img = document.createElement('img');
@@ -659,16 +673,30 @@ function renderViewer(media = false) {
   ui.vPrev.hidden = view.index === 0;
   ui.vNext.hidden = view.index >= n - 1;
   const audio = currentFormat().id === 'audio';
+  const music = hasMusic(g); // postare TikTok cu poze: are melodie
   ui.vOne.textContent = audio ? 'Descarcă sunetul (MP3)' : it.kind === 'video' ? 'Descarcă clipul' : 'Descarcă poza';
-  ui.vOne.disabled = working || (audio && it.kind !== 'video');
+  ui.vOne.disabled = working || (audio && it.kind !== 'video' && !music);
   ui.vAll.hidden = n < 2;
   ui.vAll.textContent = `Descarcă tot (${n})`;
   ui.vAll.disabled = working;
   if (!view.busy) {
     const saved = downloadedIds.has(it.id);
     ui.vStatus.className = 'v-status' + (view.error ? ' err' : saved ? ' ok' : '');
-    ui.vStatus.textContent = view.error || (saved ? '✓ Salvat' : audio && it.kind !== 'video' ? 'Poza nu are sunet.' : 'Clic dreapta pe imagine pentru „Salvează ca…”');
+    ui.vStatus.textContent = view.error || (saved ? '✓ Salvat'
+      : it.kind === 'video' && !it.src ? 'Se încarcă clipul…'
+      : audio && it.kind !== 'video' && !music ? 'Poza nu are sunet.'
+      : 'Clic dreapta pe imagine pentru „Salvează ca…”');
   }
+}
+
+async function loadPlayable(it, v) {
+  const r = await api.ttPlay(it.id);
+  if (!view || !v.isConnected) return;
+  if (r.ok) {
+    it.src = r.url;
+    v.src = r.url;
+  } else view.error = r.message;
+  if (!view.busy) renderViewer();
 }
 
 function stopViewerMedia() {
@@ -715,12 +743,21 @@ async function viewerDownload(ids) {
 // miniaturile din profil cu toate elementele descărcate primesc bifa
 function markTiles() {
   if (!prof || !prof.tabs) return;
-  for (const t of Object.values(prof.tabs)) for (const x of t.tiles) if (x.ids.every((id) => downloadedIds.has(id))) x.done = true;
+  for (const t of Object.values(prof.tabs)) for (const x of t.tiles) if (x.items.every((it) => downloadedIds.has(it.id))) x.done = true;
   renderProfile();
 }
 
-ui.vOne.addEventListener('click', () => view && viewerDownload([view.group.items[view.index].id]));
-ui.vAll.addEventListener('click', () => view && viewerDownload(view.group.items.map((x) => x.id)));
+// id-urile grupului includ și melodia ascunsă a postărilor cu poze (TikTok)
+const groupIds = (g) => (g.ids && g.ids.length ? g.ids : g.items.map((x) => x.id));
+const hasMusic = (g) => !!g.ids && g.ids.length > g.items.length;
+ui.vOne.addEventListener('click', () => {
+  if (!view) return;
+  const it = view.group.items[view.index];
+  // „Doar sunetul” pe o poză cu melodie: se descarcă melodia postării
+  if (currentFormat().id === 'audio' && it.kind !== 'video' && hasMusic(view.group)) return viewerDownload(groupIds(view.group));
+  viewerDownload([it.id]);
+});
+ui.vAll.addEventListener('click', () => view && viewerDownload(groupIds(view.group)));
 ui.vShow.addEventListener('click', () => lastFile && api.showFile(lastFile));
 ui.vPrev.addEventListener('click', () => moveViewer(-1));
 ui.vNext.addEventListener('click', () => moveViewer(1));

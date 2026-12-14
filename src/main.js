@@ -9,6 +9,7 @@ const { Engine, isYouTubeUrl, planDownload } = require('./engine');
 const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrare');
 const { Instagram } = require('./instagram');
 const { Instagram: InstagramEngine, isInstagramUrl, baseName, fileNames } = require('./engine-instagram');
+const { TikTok, isTikTokUrl } = require('./engine-tiktok');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
 const SELFTEST = process.env.GMN_SELFTEST || '';
@@ -46,7 +47,7 @@ function defaultSettings(name = NEW_NAME) {
     folderChosen: false, // a ales utilizatorul măcar o dată folderul? (altfel îi arătăm indicația)
     theme: 'light', // tema deschisă e implicită (decizia lui Alex)
     platform: 'youtube',
-    formats: { youtube: 'mp3', tiktok: 'video', instagram: 'post' },
+    formats: { youtube: 'mp3', tiktok: 'post', instagram: 'post' },
     quality: 'max',
   };
 }
@@ -125,15 +126,19 @@ function startEngine() {
   startInstagramEngine();
 }
 
-// gallery-dl (Instagram): se pregătește în fundal, fără mesaje; descărcările de pe Instagram îl așteaptă.
+// gallery-dl (Instagram și TikTok): se pregătește în fundal, fără mesaje; descărcările de acolo îl așteaptă.
 let igEngine;
+let ttEngine;
 let igReady;
 function startInstagramEngine(force = false) {
-  if (!igEngine) igEngine = new InstagramEngine({ binDir: path.join(app.getPath('userData'), 'bin'), ffmpegPath: ffmpegPath(), engine });
-  igEngine.engine = engine;
+  const o = { binDir: path.join(app.getPath('userData'), 'bin'), ffmpegPath: ffmpegPath(), engine };
+  if (!igEngine) igEngine = new InstagramEngine(o);
+  if (!ttEngine) ttEngine = new TikTok(o);
+  igEngine.engine = ttEngine.engine = engine;
   igReady = igEngine.ensure({ force });
   igReady.catch(() => {});
 }
+const engineFor = (platform) => (platform === 'tiktok' ? ttEngine : igEngine);
 
 async function waitEngine() {
   if (engineStatus.state === 'ready') return;
@@ -196,6 +201,20 @@ async function igPrepare() {
   return cookies;
 }
 
+// TikTok nu cere cont: doar componenta gallery-dl trebuie să fie gata. Instagram: și sesiunea contului.
+async function prepare(platform) {
+  if (platform !== 'tiktok') return igPrepare();
+  try {
+    await igReady;
+  } catch {
+    startInstagramEngine();
+    await igReady.catch(() => {
+      throw new Error('Componenta pentru TikTok nu s-a putut instala. Verifică internetul și încearcă din nou.');
+    });
+  }
+  return null;
+}
+
 // Erorile cunoscute (cont, limită, postare ștearsă, internet) se spun direct; altfel probabil Instagram
 // și-a schimbat site-ul: componenta se actualizează și se mai încearcă o dată.
 async function igRetry(fn) {
@@ -220,17 +239,18 @@ async function downloadInstagram(url, format, send) {
 
 async function saveInstagram(items, format, cookies, send) {
   const first = items[0];
+  const eng = engineFor(first.platform);
   send({
     stage: 'meta',
     format,
     meta: {
       fileBase: baseName(first),
       channel: '@' + first.username,
-      thumbnail: await igEngine.thumbnail(items),
+      thumbnail: await eng.thumbnail(items),
       summary: InstagramEngine.summary(items),
     },
   });
-  const res = await igEngine.download(items, format, settings.folders, { cookies, onProgress: (p) => send({ stage: p.phase, ...p }) });
+  const res = await eng.download(items, format, settings.folders, { cookies, onProgress: (p) => send({ stage: p.phase, ...p }) });
   if (!settings.folderChosen) {
     settings.folderChosen = true;
     saveSettings();
@@ -280,6 +300,7 @@ function createWindow() {
       ...(photo ? [{ label: 'Copiază poza', click: () => win.webContents.copyImageAt(p.x, p.y) }] : []),
     ]).popup({ window: win });
   });
+  setupTikTokHeaders(win.webContents.session);
   win.webContents.session.on('will-download', (e, item) => {
     const known = mediaNames.get(item.getURL());
     const kind = known ? known.kind : 'photo';
@@ -428,11 +449,13 @@ const result = async (fn) => {
   }
 };
 const cleanUser = (u) => String(u || '').trim().replace(/^@/, '').toLowerCase();
-ipcMain.handle('ig-profile', (e, username) => result(async () => {
+const platformOf = (p) => (p === 'tiktok' ? 'tiktok' : 'instagram');
+ipcMain.handle('ig-profile', (e, username, platform) => result(async () => {
   const user = cleanUser(username);
   if (!/^[a-z0-9._]{1,30}$/.test(user)) throw new Error('Numele contului nu pare corect.');
-  const cookies = await igPrepare();
-  return { profile: await igRetry(() => igEngine.profile(user, cookies)) };
+  const p = platformOf(platform);
+  const cookies = await prepare(p);
+  return { profile: await igRetry(() => engineFor(p).profile(user, cookies)) };
 }));
 // Elementele găsite primesc un id, numele final și sunt grupate pentru interfață:
 // story-uri câte unul, postări și momente evidențiate câte un grup (carusel, moment).
@@ -452,41 +475,72 @@ function pack(items, which) {
         title: which === 'highlights' ? it.highlight : '', date: it.date });
     }
     const g = groups.get(key);
-    g.ids.push(id);
-    g.items.push({ id, kind: it.kind, src: it.url, poster: it.thumb });
+    g.ids.push(id); // toate id-urile, inclusiv melodia (pentru „Doar sunetul”)
+    if (it.kind === 'audio') return; // melodia postărilor cu poze nu se arată, se descarcă doar ca „Doar sunetul”
+    g.items.push({ id, kind: it.kind, src: it.url, poster: it.thumb, platform: it.platform || 'instagram' });
     if (it.kind === 'video') g.video = true;
   });
   return [...groups.values()];
 }
-ipcMain.handle('ig-section', (e, username, which, page) => result(async () => {
+ipcMain.handle('ig-section', (e, username, which, page, platform) => result(async () => {
   const user = cleanUser(username);
-  if (!['stories', 'highlights', 'posts'].includes(which)) throw new Error('Secțiune necunoscută.');
+  const p = platformOf(platform);
+  if (!['stories', 'highlights', 'posts'].includes(which) || (p === 'tiktok' && which !== 'posts')) throw new Error('Secțiune necunoscută.');
   const per = which === 'highlights' ? 6 : 12; // momentele evidențiate se încarcă mai greu
-  const cookies = await igPrepare();
-  const items = await igRetry(() => igEngine.section(user, which, Number(page) || 0, cookies, per));
+  const cookies = await prepare(p);
+  const items = await igRetry(() => engineFor(p).section(user, which, Number(page) || 0, cookies, per));
   const tiles = pack(items, which);
   return { tiles, more: which !== 'stories' && tiles.length >= per };
 }));
 // Un link (postare, reel, story): doar se citește, pentru previzualizare – nu se descarcă nimic.
 ipcMain.handle('ig-read', (e, url) => result(async () => {
-  if (!isInstagramUrl(String(url || '').trim())) throw new Error('Linkul nu pare să fie o postare de pe Instagram.');
-  const cookies = await igPrepare();
-  const items = await igRetry(() => igEngine.list(String(url).trim(), cookies));
+  const link = String(url || '').trim();
+  const p = isTikTokUrl(link) ? 'tiktok' : isInstagramUrl(link) ? 'instagram' : null;
+  if (!p) throw new Error('Linkul nu pare să fie o postare de pe Instagram sau TikTok.');
+  const cookies = await prepare(p);
+  const items = await igRetry(() => engineFor(p).list(link, cookies));
   const tiles = pack(items, 'link');
   // un link = o singură postare (sau toate story-urile din el)
   const all = tiles.flatMap((t) => t.items);
-  return { post: { ...tiles[0], ids: all.map((x) => x.id), items: all, summary: InstagramEngine.summary(items) } };
+  const ids = tiles.flatMap((t) => t.ids); // include și melodia (pentru „Doar sunetul”)
+  return { post: { ...tiles[0], ids, items: all, summary: InstagramEngine.summary(items.filter((i) => i.kind !== 'audio')) } };
 }));
+
+// TikTok: adresa unui clip pentru previzualizare. Serverele TikTok cer biletul primit la citire, identificarea
+// browserului și pagina de proveniență – le adăugăm automat la cererile către TikTok (vezi tiktokHeaders).
+let tiktokHeaders = null;
+ipcMain.handle('tt-play', (e, id) => result(async () => {
+  const it = profileItems.get(String(id));
+  if (!it || it.platform !== 'tiktok') throw new Error('Clipul nu mai este disponibil.');
+  await prepare('tiktok');
+  await waitEngine();
+  const p = await ttEngine.playable(it);
+  tiktokHeaders = p.headers;
+  mediaNames.set(p.url, { name: `${it.saveName}.mp4`, kind: 'video' });
+  return { url: p.url };
+}));
+function setupTikTokHeaders(ses) {
+  const urls = ['*://*.tiktok.com/*', '*://*.tiktokcdn.com/*', '*://*.tiktokcdn-eu.com/*', '*://*.tiktokcdn-us.com/*', '*://*.tiktokv.com/*', '*://*.byteoversea.com/*'];
+  ses.webRequest.onBeforeSendHeaders({ urls }, (d, cb) => {
+    const h = d.requestHeaders;
+    if (tiktokHeaders && /video|mime_type=video|\.mp4/i.test(d.url)) {
+      h.Referer = tiktokHeaders.Referer;
+      if (tiktokHeaders['User-Agent']) h['User-Agent'] = tiktokHeaders['User-Agent'];
+      if (tiktokHeaders.Cookie && /\.tiktok\.com$/.test(new URL(d.url).hostname)) h.Cookie = tiktokHeaders.Cookie;
+    }
+    cb({ requestHeaders: h });
+  });
+}
 ipcMain.handle('ig-download', async (e, ids, format) => {
   const send = (msg) => !e.sender.isDestroyed() && e.sender.send('job', msg);
   try {
     const items = (Array.isArray(ids) ? ids : []).map((id) => profileItems.get(String(id))).filter(Boolean);
     if (!items.length) throw new Error('Elementele nu mai sunt disponibile. Deschide din nou profilul.');
-    if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil pentru Instagram.');
+    if (!['post', 'audio'].includes(format)) throw new Error('Formatul ales nu este disponibil.');
     if (busy) throw new Error('O descărcare este deja în curs. Așteaptă să se termine.');
     busy = true;
     try {
-      const cookies = await igPrepare();
+      const cookies = await prepare(items[0].platform);
       send({ stage: 'info' });
       await waitEngine();
       return { ok: true, ...(await saveInstagram(items, format, cookies, send)) };
