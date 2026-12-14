@@ -1,5 +1,25 @@
 # Istoricul versiunilor
 
+## v0.5.0 – 15.12.2026 · Instagram
+- **Fila Instagram funcționează.** Conectarea se face o singură dată, în fereastra oficială de login Instagram.
+  Aplicația nu vede parola, iar sesiunea rămâne doar pe calculator. Se recomandă un cont secundar.
+- **Din link**: postări, reels, carusele, story-uri și momente evidențiate.
+- **După numele contului** (ex. `gmn.sound`): story-urile active, momentele evidențiate și postările, în grile cu miniaturi.
+  Se încarcă pe bucăți, cu „Mai multe”.
+- **Fără descărcare automată**: totul se deschide întâi în previzualizare.
+  - **Descarcă** salvează elementul afișat, **Descarcă tot** toată postarea.
+  - **Clic dreapta → Salvează ca… / Copiază poza**.
+  - Dacă doar te uiți, nu se salvează nimic.
+- **Ce primești**:
+  - pozele ca JPG la rezoluția originală (folderul **Poze**);
+  - clipurile ca MP4 H.264 + AAC, reels-urile la 1080p (folderul **Video**);
+  - **Doar sunetul** ca MP3 320 kbps cu copertă (folderul **Audio**).
+- **Nume de fișiere**: `cont - primele cuvinte din descriere`, `cont - story 14.12.2026`, elementele din carusele numerotate.
+  La reels cu o melodie cunoscută, MP3-ul se numește `Artist - Piesă`.
+- **„Salvează în”** arată două rânduri la Postarea întreagă: Clipurile și Pozele, fiecare cu folderul lui.
+- O componentă nouă, **gallery-dl**, se instalează singură. Se verifică o dată pe săptămână și imediat după o eroare neclară.
+- Momentele evidențiate se încarcă mai lent intenționat: pauzele dintre cereri protejează contul.
+
 ## v0.4.1 – 14.12.2026
 - Butonul **Ghid** se numește acum **Ajutor**. Fereastra lui are titlul „Ajutor – cum se folosește aplicația”.
 

@@ -1,8 +1,8 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.4.1 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
+*Versiunea 0.5.0 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
 
-**Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Numele fișierelor](#5-numele-fișierelor) · [Unde se salvează](#6-unde-se-salvează-fișierele) · [Tema](#7-tema-deschisă-și-tema-întunecată) · [Instagram și TikTok](#8-instagram-și-tiktok-în-curând) · [Calitatea](#9-despre-calitate) · [Probleme](#10-când-ceva-nu-merge)
+**Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Numele fișierelor](#5-numele-fișierelor) · [Unde se salvează](#6-unde-se-salvează-fișierele) · [Tema](#7-tema-deschisă-și-tema-întunecată) · [Instagram](#8-instagram) · [TikTok](#9-tiktok-în-curând) · [Calitatea](#10-despre-calitate) · [Probleme](#11-când-ceva-nu-merge)
 
 ## 1. Instalarea (o singură dată)
 1. Deschide linkul primit: **https://github.com/AlexDanielC/gmn-sound-converter/releases/latest**
@@ -23,7 +23,7 @@ De sus în jos:
 - **Sus, în dreapta**: butonul **Ajutor** (acest ghid) și comutatorul de temă ☀ / ☾.
 - **Platforma**: YouTube, Instagram sau TikTok. Când lipești un link, fila potrivită se alege singură.
 - **Câmpul pentru link**, cu butonul **Lipește**.
-- **Ce vrei să descarci?**: formatul (Audio MP3, Video MP4 sau Audio original). Îl alegi o dată și aplicația îl ține minte.
+- **Ce vrei să descarci?**: formatul (pe YouTube: Audio MP3, Video MP4 sau Audio original; pe Instagram: Postarea întreagă sau Doar sunetul). Îl alegi o dată și aplicația îl ține minte.
 - Sub formate apare **cardul descărcării**, cu progresul și butoanele de la final.
 - **Jos de tot, Salvează în**: folderul în care ajung fișierele, cu butonul **Schimbă folderul**.
 
@@ -66,6 +66,7 @@ De sus în jos:
 ## 6. Unde se salvează fișierele
 - Implicit, pe Desktop, în folderul **GMN Sound Converter**, cu câte un subfolder pentru fiecare tip: **Audio** (muzică), **Video** (clipuri) și **Poze**.
 - Secțiunea **Salvează în**, din partea de jos a ferestrei, arată mereu folderul pentru formatul ales.
+  La **Postarea întreagă** de pe Instagram apar două rânduri: **Clipurile** și **Pozele**.
   - **Clic pe cale**: se deschide folderul.
   - **Schimbă folderul**: alegi alt loc. Alegerea e ținută minte.
 
@@ -74,29 +75,79 @@ Aplicația pornește cu **tema deschisă**. Pentru tema întunecată apasă ☾,
 
 ![Tema întunecată](docs/capturi/gol-dark.png)
 
-## 8. Instagram și TikTok (în curând)
-Filele există deja, ca să vezi ce vor putea descărca, dar sunt marcate **indisponibil momentan**:
-- **Instagram**: video și reels, poze și carusele, story, doar sunetul.
-- **TikTok**: video fără watermark, pozele din postările cu imagini, doar sunetul.
+## 8. Instagram
+La Instagram, aplicația **nu descarcă nimic automat**: întâi îți arată pozele și clipurile, iar tu alegi ce salvezi.
 
-![Instagram – în curând](docs/capturi/instagram.png)
+### Conectarea (o singură dată)
+Instagram nu mai lasă pe nimeni să vadă story-uri, profiluri sau poze fără cont. De aceea, la prima folosire:
+1. Pe fila **Instagram**, apasă **Conectează-te**.
+2. Se deschide pagina oficială de login Instagram. Te conectezi acolo, iar aplicația nu vede parola.
+3. Fereastra se închide singură, iar bara arată **Conectat la Instagram**. Conectarea rămâne ținută minte.
 
-## 9. Despre calitate
+![Conectarea la Instagram](docs/capturi/instagram.png)
+
+> **Recomandare:** folosește un **cont secundar**, nu contul tău principal. Instagram poate cere verificări
+> sau poate restricționa temporar conturile folosite des pentru descărcări.
+
+### Dintr-un link
+Lipește linkul unei postări, al unui reel, al unui story sau al unui moment evidențiat și apasă săgeata.
+Se deschide **previzualizarea**:
+
+![Previzualizarea](docs/capturi/previzualizare.png)
+
+- La carusele și story-uri treci de la un element la altul cu săgețile **‹ ›** sau cu tastele ← →. Clipurile pornesc singure.
+- **Descarcă poza / Descarcă clipul**: salvează elementul afișat în folderul aplicației.
+- **Descarcă tot (N)**: salvează toată postarea.
+- **Clic dreapta pe poză sau clip**: **Salvează ca…** (alegi tu locul, numele e deja completat) sau **Copiază poza**.
+- Dacă doar te uiți și închizi (**Închide**, **Esc** sau clic în afara ferestrei), nu se salvează nimic.
+
+### După numele contului
+Scrie în câmp numele contului (de exemplu `gmn.sound` sau `@gmn.sound`) și apasă săgeata. Apar poza și numele contului, cu trei file:
+
+![Profilul unui cont](docs/capturi/profil.png)
+
+- **Story-uri active**: story-urile din ultimele 24 de ore, fiecare separat.
+- **Momente evidențiate**: câte o miniatură pentru fiecare moment, cu titlul lui.
+- **Postări**: câte o miniatură pe postare. **▶** înseamnă clip, iar o cifră înseamnă un carusel cu atâtea elemente.
+
+**Clic pe o miniatură** o deschide în previzualizare. **Descarcă tot** salvează tot ce e încărcat în fila respectivă,
+iar **Mai multe** încarcă următoarele postări sau momente. Ce ai descărcat primește bifa ✓.
+
+### Ce primești
+- **Postarea întreagă**: pozele ca **JPG** la rezoluția originală (în folderul **Poze**), clipurile ca **MP4** care merge peste tot (în folderul **Video**).
+  Reels-urile se descarcă la **1080p** cu butoanele *Descarcă*. Prin *Salvează ca…* clipurile sunt la 720p.
+- **Doar sunetul**: **MP3 320 kbps** cu copertă, în folderul **Audio**. Dacă reel-ul are o melodie cunoscută, fișierul se numește `Artist - Piesă`.
+- **Numele fișierelor**: `cont - primele cuvinte din descriere`, fără emoji și hashtag-uri.
+  Story-urile se numesc `cont - story 14.12.2026`, iar elementele dintr-un carusel sunt numerotate: `(1)`, `(2)`…
+
+**Bine de știut**
+- **Momentele evidențiate și „Mai multe” se încarcă mai greu, intenționat.** Aplicația face pauze de câteva secunde
+  între cererile către Instagram, ca să nu atragă atenția asupra contului.
+- **Conturile private** se văd doar dacă contul tău le urmărește.
+
+## 9. TikTok (în curând)
+Fila există deja și e marcată **indisponibil momentan**. Va putea descărca video fără watermark, pozele din postările cu imagini și doar sunetul.
+
+## 10. Despre calitate
 - **MP3 320 kbps** e cea mai mare calitate a formatului MP3 și merge pe orice dispozitiv.
 - YouTube păstrează sunetul la aproximativ 128–256 kbps. Un MP3 320 nu poate suna mai bine decât sursa.
   Pentru sunetul exact al sursei, alege **Audio original** (M4A).
 
-## 10. Când ceva nu merge
+## 11. Când ceva nu merge
 | Mesaj | Ce faci |
 |---|---|
 | „Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.” | Copiază din nou linkul (din bara browserului sau din „Distribuie”). |
 | „Clipul este privat / nu este disponibil.” | Clipul nu poate fi descărcat de nimeni. |
 | „Nu există conexiune la internet…” | Verifică internetul și încearcă din nou. |
 | „YouTube cere confirmarea că nu ești robot.” | Așteaptă câteva minute și încearcă din nou. |
+| „Instagram limitează temporar descărcările.” | Instagram a observat prea multe cereri. Încearcă din nou peste câteva minute. |
+| „Instagram a cerut din nou conectarea.” | Apasă **Deconectează**, apoi **Conectează-te** și intră din nou în cont. |
+| „Postarea nu există, a fost ștearsă sau contul este privat.” | Verifică linkul. La conturile private, contul tău trebuie să le urmărească. |
 | Jos, în dreapta: „Componenta de descărcare nu s-a putut pregăti” | De obicei lipsește internetul. Verifică-l și repornește aplicația. |
 
 **Ce e „componenta de descărcare”?** E programul care preia efectiv clipurile (yt-dlp). YouTube își schimbă des site-ul,
 iar componenta trebuie ținută la zi ca descărcarea să meargă în continuare. Aplicația o actualizează singură la fiecare pornire, fără să faci nimic.
+Pentru Instagram există o a doua componentă (gallery-dl), verificată o dată pe săptămână și imediat după o eroare neclară.
 
-## 11. Notă legală
+## 12. Notă legală
 Descarcă doar conținut propriu, conținut liber de drepturi sau conținut pentru care ai permisiunea autorului.

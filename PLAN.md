@@ -25,6 +25,8 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | Direcția | **Converter general** (YouTube, TikTok, Instagram), **aplicație locală Windows + macOS**, fără server (decis 14.12.2026; Alex poate reveni la un server pe Raspberry Pi mai târziu) |
 | Mac | Copie identică a aplicației de Windows; se face când Alex revine de pe un macOS. La fiecare versiune nouă, ambele se actualizează simultan |
 | Colegii | Aplicația trebuie să ruleze și la colegi: **un singur installer** dintr-un link, fără GitHub/VS Code, fără instalări separate |
+| Instagram (15.12.2026) | Fără cont nu merge nimic (verificat), deci **conectare o singură dată cu un cont secundar**, în fereastra oficială de login (aplicația nu vede parola). **Fără descărcare automată**: previzualizare, apoi „Descarcă” / „Descarcă tot” / clic dreapta „Salvează ca…”. Căutare după numele contului (story-uri, momente evidențiate, postări). **Pauzele dintre cereri rămân cele implicite (6–12 s)**: încărcare mai lentă, dar contul e protejat (decizia lui Alex) |
+| Motoare | **yt-dlp** (YouTube, reels la 1080p) + **gallery-dl** (Instagram: citirea postărilor, story-urilor, profilurilor); ambele se descarcă și se actualizează singure |
 
 ## 3. Cum funcționează (fluxul propus)
 1. **Copiezi un link YouTube** (oriunde: browser, WhatsApp…) → aplicația îl detectează singură.
@@ -51,8 +53,8 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | v0.2.0 ✅ | **Interfața nouă**: temă întunecată/deschisă (logo-ul se schimbă), logo mare în centru, file YouTube / TikTok / Instagram (ultimele două „indisponibil momentan”), formate alese o dată și ținute minte, „Lipește” → săgeata „Descarcă”, secțiunea „Salvează în” cu „Schimbă folderul”, versiunea vizibilă |
 | v0.3.0 ✅ | YouTube: **Video MP4** mereu compatibil (H.264 + AAC stereo; Maximă/1080p/720p/480p/360p) + **Audio original** M4A + butonul **„Redă”** |
 | v0.4.0 ✅ | **Ghidul în aplicație** (butonul „Ghid”), cardul sub „Ce vrei să descarci?”, „Salvează în” mereu jos, doar „Redă” + „Arată fișierul”, tema deschisă implicită, iconița albă, nume de fișiere mai curate (muzică vs. restul) |
-| v0.5.0 | **Instagram**: video/reels, poze și carusele, story, doar sunetul (story și unele postări cer autentificare – de discutat) |
-| v0.6.0 | **TikTok**: video fără watermark, poze (postări cu imagini), doar sunetul |
+| v0.5.0 ✅ | **Instagram**: conectarea cu un cont secundar (fereastra oficială de login); din link (postări, reels 1080p, carusele, story-uri, momente evidențiate) și după numele contului (story-uri active, momente evidențiate, postări); previzualizare fără descărcare automată, „Descarcă” / „Descarcă tot” / clic dreapta „Salvează ca…”; doar sunetul MP3 320 |
+| v0.6.0 | **TikTok**: video fără watermark, poze (postări cu imagini), doar sunetul; căutare după cont, ca la Instagram |
 | v0.7.0 | Coada de descărcări, anulare, istoric; detectarea linkului copiat; tragerea linkului în fereastră |
 | v0.8.0 | Playlisturi (comutatorul „Clip · Playlist”) |
 | v0.9.0 | **macOS** (când Alex lucrează de pe un Mac): aceeași aplicație, release-uri Windows + Mac simultan, anunț în aplicație când apare o versiune nouă |
