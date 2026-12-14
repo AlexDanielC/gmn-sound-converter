@@ -8,7 +8,8 @@ Planul și deciziile: `PLAN.md` (se citește la începutul fiecărei sesiuni).
 - Pași mici; un commit pe pas, mesaj în română. **Push doar la cerere.**
 - **Versiuni:** funcție nouă → 0.x.0 / 1.x.0; corecturi → x.y.z; fiecare versiune are intrare în `CHANGELOG.md`.
 - **Ghidul (`GHID_UTILIZARE.md`) se actualizează la fiecare funcție nouă**, cu capturi refăcute automat (`docs/capturi/`).
-- Se păstrează capturi „before” la fiecare etapă, pentru montajul final before/after.
+- **La finalul fiecărei etape: capturi în `Documents\gmn-converter-clip\<data>_etapa-X\`** (în afara depozitului), pentru montajul final before/after (ca la `Documents\eu-stiu-clip`).
+- **Fără pop-up-uri inutile** (Alex le urăște): doar cele cu adevărat necesare; restul – mesaje discrete în pagină, opțiuni ținute minte.
 - **Fără PowerShell** în scripturi și comenzi (antivirusul Bitdefender le blochează); se folosesc Bash / cmd / Node.
 - Identitatea vizuală: `Desktop\GMN-Sound-Brand-Kit` (logo, culori, font Jost).
 - Depozitul e **public**: nicio dată personală, nicio cheie/parolă în git.

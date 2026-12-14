@@ -13,7 +13,12 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | Depozit GitHub | **Public**: `AlexDanielC/youtube-converter-gmnsound` |
 | Formate | **MP4** la rezoluția maximă disponibilă · **MP3 320 kbps** · **Original** (M4A/Opus, exact sursa, fără reconversie) |
 | Limbă | **Română** |
-| Identitate vizuală | `Desktop\GMN-Sound-Brand-Kit` (logo, culori Ink #0B0B0D / White / Graphite #6E6E73 / Fog #F2F2F3, font Jost) |
+| Identitate vizuală | `Desktop\GMN-Sound-Brand-Kit` (logo-primary white/black, culori Ink #0B0B0D / White / Graphite #6E6E73 / Fog #F2F2F3, font Jost) |
+| Culoare de accent | **Ambră caldă `#E3A93B`** pe fond Ink – aleasă de Claude, se poate schimba oricând |
+| Folder de salvare | Implicit **`Desktop\GMNSound YT Converter`**; **audio și video separat, schimbabile oricând** din interfață (vizibil, fără meniuri ascunse) |
+| Numele fișierelor | `Artist - Titlu.mp3` / `.mp4` / `.m4a` |
+| Clip / Playlist | **Comutator „Clip · Playlist”** lângă câmpul de link, ținut minte. Fără pop-up: în modul Clip se descarcă doar clipul, chiar dacă linkul e dintr-un playlist |
+| Pop-up-uri | **Doar cele necesare** (ex. o eroare reală). Restul = mesaje discrete în pagină |
 
 ## 3. Cum funcționează (fluxul propus)
 1. **Copiezi un link YouTube** (oriunde: browser, WhatsApp…) → aplicația îl detectează singură.
@@ -36,7 +41,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | v0.3.0 | Detectarea automată a linkului copiat + cardul piesei (copertă, titlu, durată) |
 | v0.4.0 | Coada de descărcări, progres, anulare, istoricul descărcărilor |
 | v0.5.0 | Design premium final (animații, temă întunecată/deschisă), tragerea linkului în fereastră |
-| v0.6.0 | Playlisturi (opțional), actualizarea automată a motorului yt-dlp |
+| v0.6.0 | Playlisturi (comutatorul „Clip · Playlist”), actualizarea automată a motorului yt-dlp |
 | v1.0.0 | Instalare cu scurtătură, ghidul complet cu capturi, testare finală |
 | final | **Montajul before/after** cu procesul de dezvoltare (ca la „Eu Știu!”) |
 
@@ -44,12 +49,10 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 - `CHANGELOG.md` – istoricul versiunilor.
 - `GHID_UTILIZARE.md` – ghidul de utilizare, cu **capturi refăcute automat** la fiecare versiune (`docs/capturi/`).
 - `CLAUDE.md` – regulile proiectului pentru Claude.
-- Capturi „before” păstrate la fiecare etapă, pentru montajul final.
+- **Clipul before/after** (sistemul de la „Eu Știu!”): la finalul fiecărei etape, capturi în
+  `Documents\gmn-converter-clip\<data>_etapa-X\` (în afara depozitului); la final, montajul cu toate etapele.
 
 ## 7. De stabilit pe parcurs
 - Electron vs. Tauri (mărimea aplicației vs. simplitate) – etapa 1.
-- Folderul implicit de salvare (ex. `Muzică\GMN Sound`) și numele fișierelor (ex. „Artist - Titlu.mp3”).
-- Culoarea de accent (brand kit-ul e alb-negru) și tema implicită.
-- Montajul „Eu Știu!”: unde e și cum a fost făcut, ca să păstrăm stilul.
 - Numele public: „YouTube” e marcă înregistrată – la distribuire publică, poate „GMN Sound Converter”.
 - Legal: descărcarea e permisă pentru conținutul propriu sau liber de drepturi – notă în ghid.
