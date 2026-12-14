@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; font-src 'self'; script-src 'self'">
+  <title>GMNSound YT Converter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="titlebar">
+    <img class="brand" src="../../assets/logo/logo-horizontal-white.svg" alt="GMN Sound">
+    <span class="brand-tag">YT Converter</span>
+  </header>
+
+  <main class="stage">
+    <p class="eyebrow">Descarcă de pe YouTube</p>
+    <h1>Muzică la calitate maximă.</h1>
+
+    <form class="link" id="linkForm" autocomplete="off">
+      <svg class="link-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
+      <input id="url" type="text" spellcheck="false" placeholder="Lipește aici linkul YouTube…" aria-label="Link YouTube">
+      <button type="button" class="paste" id="paste" title="Lipește linkul copiat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17"/></svg>
+        Lipește
+      </button>
+    </form>
+
+    <div class="formats" role="group" aria-label="Format">
+      <button class="format primary" id="mp3" type="button">
+        <span class="f-name">MP3</span>
+        <span class="f-sub">320 kbps · copertă și titlu</span>
+        <svg class="f-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+      </button>
+      <button class="format" type="button" disabled>
+        <span class="f-head"><span class="f-name">MP4</span><span class="soon">în curând</span></span>
+        <span class="f-sub">rezoluția maximă</span>
+      </button>
+      <button class="format" type="button" disabled>
+        <span class="f-head"><span class="f-name">Original</span><span class="soon">în curând</span></span>
+        <span class="f-sub">M4A · Opus, sursa exactă</span>
+      </button>
+    </div>
+
+    <p class="note" id="note" role="status" aria-live="polite"></p>
+
+    <section class="job" id="job" hidden>
+      <div class="thumb"><img id="jobThumb" alt=""></div>
+      <div class="job-body">
+        <div class="job-title" id="jobTitle"></div>
+        <div class="job-meta" id="jobMeta"></div>
+        <div class="bar"><div class="bar-fill" id="jobBar"></div></div>
+        <div class="job-foot">
+          <span class="job-status" id="jobStatus"></span>
+          <span class="job-actions" id="jobActions" hidden>
+            <button type="button" class="ghost" id="showFile">Arată fișierul</button>
+            <button type="button" class="ghost" id="openFolder">Deschide folderul</button>
+          </span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <button type="button" class="dest" id="dest" title="Deschide folderul">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v10H3z"/></svg>
+      <span id="destText">Desktop › GMNSound YT Converter › Audio</span>
+    </button>
+    <span class="engine" id="engine"><i class="dot"></i><span id="engineText">Se pregătește motorul…</span></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

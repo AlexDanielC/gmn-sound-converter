@@ -1,0 +1,260 @@
+@font-face { font-family: 'Jost'; src: url('../../assets/fonts/Jost-Regular.ttf'); font-weight: 400; }
+@font-face { font-family: 'Jost'; src: url('../../assets/fonts/Jost-Medium.ttf'); font-weight: 500; }
+
+:root {
+  --ink: #0B0B0D;
+  --surface: #131316;
+  --surface-2: #1A1A1E;
+  --line: #26262B;
+  --line-2: #34343A;
+  --white: #FFFFFF;
+  --fog: #F2F2F3;
+  --muted: #A1A1A6;
+  --graphite: #6E6E73;
+  --amber: #E3A93B;
+  --amber-hi: #F0BC57;
+  --amber-ink: #1A1206;
+  --ok: #5FD38D;
+  --err: #FF7A6B;
+  --r: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  font-family: 'Jost', 'Segoe UI', sans-serif;
+  background:
+    radial-gradient(900px 420px at 50% -120px, rgba(227, 169, 59, .10), transparent 70%),
+    var(--ink);
+  color: var(--fog);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Bara de titlu ---------- */
+.titlebar {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  -webkit-app-region: drag;
+}
+.brand { height: 19px; opacity: .95; }
+.brand-tag {
+  font-size: 11px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--graphite);
+  padding-left: 12px;
+  border-left: 1px solid var(--line-2);
+}
+
+/* ---------- Scena ---------- */
+.stage {
+  flex: 1;
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 7vh 24px 24px;
+  display: flex;
+  flex-direction: column;
+}
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 10px;
+}
+h1 {
+  font-weight: 500;
+  font-size: 36px;
+  letter-spacing: -.01em;
+  color: var(--white);
+  margin-bottom: 28px;
+}
+
+/* Câmpul de link */
+.link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 58px;
+  padding: 0 8px 0 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  transition: border-color .2s, box-shadow .2s;
+}
+.link:focus-within { border-color: rgba(227, 169, 59, .7); box-shadow: 0 0 0 4px rgba(227, 169, 59, .12); }
+.link.bad { border-color: rgba(255, 122, 107, .7); box-shadow: 0 0 0 4px rgba(255, 122, 107, .10); }
+.link-icon { width: 20px; height: 20px; color: var(--graphite); flex: none; }
+.link input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--white);
+  font: inherit;
+  font-size: 16px;
+  user-select: text;
+}
+.link input::placeholder { color: var(--graphite); }
+.paste {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  font-size: 14px;
+  color: var(--fog);
+  transition: background .2s, border-color .2s;
+}
+.paste:hover { border-color: var(--graphite); background: #202025; }
+.paste svg { width: 16px; height: 16px; }
+
+/* Formatele */
+.formats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.format {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 16px 18px;
+  min-height: 82px;
+  text-align: left;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: transform .15s, background .2s, border-color .2s, box-shadow .2s;
+}
+.f-name { font-size: 19px; font-weight: 500; color: var(--white); }
+.f-sub { font-size: 13px; color: var(--muted); }
+.format.primary { background: var(--amber); border-color: var(--amber); }
+.format.primary .f-name { color: var(--amber-ink); }
+.format.primary .f-sub { color: rgba(26, 18, 6, .72); }
+.format.primary:hover { background: var(--amber-hi); box-shadow: 0 10px 30px -12px rgba(227, 169, 59, .6); transform: translateY(-1px); }
+.format.primary:active { transform: translateY(0); }
+.format.primary:disabled { opacity: .55; cursor: default; transform: none; box-shadow: none; }
+.f-arrow { position: absolute; right: 16px; top: 16px; width: 20px; height: 20px; color: var(--amber-ink); }
+.format:disabled:not(.primary) { cursor: default; }
+.format:disabled:not(.primary) .f-name { color: var(--muted); }
+.format:disabled:not(.primary) .f-sub { color: var(--graphite); }
+.f-head { display: flex; align-items: center; gap: 10px; width: 100%; }
+.soon {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--graphite);
+  border: 1px solid var(--line-2);
+  border-radius: 99px;
+  padding: 2px 8px;
+}
+
+/* Mesajul discret */
+.note { min-height: 22px; margin-top: 14px; font-size: 14px; color: var(--muted); transition: color .2s; }
+.note.err { color: var(--err); }
+
+/* Cardul descărcării */
+.job {
+  display: flex;
+  gap: 16px;
+  padding: 14px;
+  margin-top: 6px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  animation: rise .35s ease-out;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.thumb {
+  width: 132px;
+  aspect-ratio: 16 / 9;
+  flex: none;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb img:not([src]) { visibility: hidden; }
+.job-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.job-title { font-size: 16px; font-weight: 500; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-meta { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 4px; margin-top: auto; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar-fill { height: 100%; width: 0; background: var(--amber); border-radius: 4px; transition: width .3s ease-out, background .3s; }
+.bar.indeterminate .bar-fill { width: 30%; animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.job.done .bar-fill { background: var(--ok); }
+.job.error .bar-fill { background: var(--err); }
+.job-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; min-height: 30px; }
+.job-status { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job.done .job-status { color: var(--ok); }
+.job.error .job-status { color: var(--err); white-space: normal; }
+.job-actions { display: flex; gap: 8px; flex: none; }
+.ghost {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--fog);
+}
+.ghost:hover { border-color: var(--amber); color: var(--amber); }
+
+/* ---------- Subsolul ---------- */
+.footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--graphite);
+}
+.dest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.dest span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dest svg { width: 16px; height: 16px; flex: none; }
+.dest:hover { color: var(--amber); }
+.engine { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--graphite); }
+.engine.ready .dot { background: var(--ok); }
+.engine.busy .dot { background: var(--amber); animation: pulse 1s ease-in-out infinite alternate; }
+.engine.error .dot { background: var(--err); }
+.engine.error { color: var(--err); }
+@keyframes pulse { to { opacity: .3; } }
+
+/* Modul de capturi: fără animații, ca imaginile să fie clare */
+body.capture *, body.capture *::before, body.capture *::after { animation: none !important; transition: none !important; }
