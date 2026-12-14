@@ -1,5 +1,20 @@
 # Istoricul versiunilor
 
+## v0.4.0 – 14.12.2026 · Ghidul în aplicație, așezarea nouă
+- **Ghidul în aplicație**: butonul **Ghid**, sus, în dreapta, deschide ghidul complet, cu capturi și cuprins pe care se poate da clic.
+  Ghidul e o copie locală, deci merge și fără internet.
+- **Așezarea**:
+  - cardul descărcării apare imediat sub **„Ce vrei să descarci?”**;
+  - **„Salvează în”** stă mereu în partea de jos a ferestrei.
+- La final rămân doar **Redă** și **Arată fișierul**. „Deschide folderul” ducea în același loc, iar folderul se deschide oricum cu un clic pe calea din „Salvează în”.
+- **Tema deschisă e implicită.** Tema întunecată rămâne la un clic (☾), iar alegerea e ținută minte.
+- **Iconița aplicației** e acum cea albă.
+- **Numele fișierelor**:
+  - muzica rămâne „Artist - Titlu”;
+  - restul clipurilor (filme, vloguri, tutoriale) primesc doar titlul;
+  - se scot emoji-urile, hashtag-urile și etichetele de tipul „4K”, „60fps”, „HD”.
+- Pentru dezvoltare: `npm run instaleaza` construiește, instalează și pornește ultima versiune.
+
 ## v0.3.0 – 14.12.2026 · Video MP4, Audio original, „Redă”
 - **Video MP4 de pe YouTube**, mereu **compatibil peste tot**: H.264 + sunet AAC stereo, merge pe orice telefon, TV sau calculator și în orice program de editare.
   - **Calitatea video** se alege din butoanele **Maximă · 1080p · 720p · 480p · 360p**. Implicit e „Maximă”, adică cea mai bună calitate compatibilă, de obicei 1080p. Alegerea e ținută minte.

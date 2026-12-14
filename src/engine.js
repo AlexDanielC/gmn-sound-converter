@@ -18,9 +18,18 @@ function isYouTubeUrl(text) {
 // ---------- Numele fișierului: „Artist - Titlu” ----------
 const NOISE_RE = /\s*[(\[][^)\]]*\b(official|oficial|video|videoclip|audio|lyrics?|versuri|visuali[sz]er|hd|hq|4k|m\/v|mv)\b[^)\]]*[)\]]/gi;
 
+// Etichete tehnice care nu țin de nume: 4K, 60fps, HDR, 1080p…
+const TECH_RE = /\s*\b(4k|8k|uhd|hdr|hd|full hd|60 ?fps|\d{3,4}p)\b/gi;
+// Emoji, simboluri decorative și hashtag-uri
+const EMOJI_RE = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu;
+
 function cleanTitle(s) {
   return String(s || '')
+    .replace(EMOJI_RE, '')
+    .replace(/(^|\s)#[\p{L}\p{N}_]+/gu, '')
     .replace(NOISE_RE, '')
+    .replace(TECH_RE, '')
+    .replace(/\s*[-–—|]\s*$/, '')
     .replace(/\s*\|\s*.*$/, '') // „Titlu | Album 2024” → „Titlu”
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -43,12 +52,21 @@ function safeFileName(s) {
     .slice(0, 150) || 'Descarcare';
 }
 
-/** Din informațiile yt-dlp scoate { artist, title, fileBase }. */
+/**
+ * Din informațiile yt-dlp scoate { artist, title, fileBase }.
+ * Muzică → „Artist - Titlu”. Restul (filme, vloguri, tutoriale…) → doar titlul curățat;
+ * canalul rămâne ca „artist” în etichetele fișierului, dar nu intră în nume.
+ */
 function describe(info) {
   let artist = info.artist || info.creator || '';
   let title = info.track || '';
+  const cats = info.categories || [];
+  const isMusic = !cats.length || cats.includes('Music') || !!(info.track && artist);
   if (artist && title) {
     artist = artist.split(/\s*,\s*/).slice(0, 3).join(', ');
+  } else if (!isMusic) {
+    const t = cleanTitle(info.title) || 'Fără titlu';
+    return { artist: cleanChannel(info.channel || info.uploader), title: t, fileBase: safeFileName(t) };
   } else {
     const t = cleanTitle(info.title);
     const m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/);

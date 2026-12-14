@@ -1,7 +1,7 @@
 // Procesul principal Electron: fereastra, setările, motorul și legătura cu interfața.
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, dialog } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -42,7 +42,7 @@ function defaultSettings(name = NEW_NAME) {
   return {
     folders: Object.fromEntries(Object.entries(KINDS).map(([k, name]) => [k, path.join(root, name)])),
     folderChosen: false, // a ales utilizatorul măcar o dată folderul? (altfel îi arătăm indicația)
-    theme: nativeTheme.shouldUseDarkColors ? 'dark' : 'light',
+    theme: 'light', // tema deschisă e implicită (decizia lui Alex)
     platform: 'youtube',
     formats: { youtube: 'mp3', tiktok: 'video', instagram: 'video' },
     quality: 'max',
@@ -211,7 +211,7 @@ async function runCaptures() {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await win.webContents.executeJavaScript('document.fonts.ready.then(() => true)');
   for (const s of states) {
-    const [name, theme = 'dark'] = s.split('@');
+    const [name, theme = 'light'] = s.split('@');
     settings.theme = theme;
     applyTheme();
     await win.webContents.executeJavaScript(`window.gmnDemo(${JSON.stringify(name)}, ${JSON.stringify(theme)})`);
@@ -223,7 +223,7 @@ async function runCaptures() {
     }
     await wait(500);
     const img = await win.webContents.capturePage();
-    const file = path.join(CAPTURE_DIR, `${name}${theme === 'dark' ? '' : '-' + theme}.png`);
+    const file = path.join(CAPTURE_DIR, `${name}${theme === 'light' ? '' : '-' + theme}.png`);
     fs.writeFileSync(file, img.toPNG());
     console.log('captură:', file);
   }
@@ -304,6 +304,47 @@ ipcMain.handle('play-file', (e, file) => {
   return f ? shell.openPath(f) : 'Fișierul nu mai există.';
 });
 ipcMain.handle('read-clipboard', () => clipboard.readText());
+
+// ---------- Ghidul în aplicație ----------
+// GHID_UTILIZARE.md, transformat o singură dată în HTML: fără internet, capturile incluse în pagină,
+// titlurile au ancore (pentru cuprins), iar legăturile externe devin text simplu (aplicația nu deschide linkuri din ghid).
+let guideHtml = null;
+function renderGuide() {
+  const { Marked } = require('marked');
+  const root = path.join(__dirname, '..');
+  const slug = (t) => t.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const md = new Marked({
+    renderer: {
+      heading({ tokens, depth, text }) {
+        return `<h${depth} id="g-${slug(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
+      },
+      link({ href, tokens }) {
+        const t = this.parser.parseInline(tokens);
+        return href.startsWith('#') ? `<a href="#g-${href.slice(1)}">${t}</a>` : `<span class="g-link">${t}</span>`;
+      },
+      image({ href, text }) {
+        const f = path.join(root, href);
+        if (!fs.existsSync(f)) return `<p><i>[captura „${esc(text)}” lipsește]</i></p>`;
+        return `<img alt="${esc(text)}" src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">`;
+      },
+      html() {
+        return ''; // ghidul nu conține HTML propriu
+      },
+    },
+  });
+  return md.parse(fs.readFileSync(path.join(root, 'GHID_UTILIZARE.md'), 'utf8'));
+}
+ipcMain.handle('guide', () => {
+  if (guideHtml === null) {
+    try {
+      guideHtml = renderGuide();
+    } catch (e) {
+      guideHtml = '<p>Ghidul nu a putut fi deschis.</p>';
+    }
+  }
+  return guideHtml;
+});
 
 // Autotest (GMN_SELFTEST=<link> GMN_SELFTEST_DIR=<folder> [GMN_SELFTEST_FORMAT=mp3|original|mp4]
 // [GMN_SELFTEST_QUALITY=max|1080|720|480|360]): pornește motorul, descarcă, iese.

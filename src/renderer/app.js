@@ -54,7 +54,8 @@ const ui = {
   formats: $('formats'), unavailable: $('unavailable'), unavailableText: $('unavailableText'),
   destLabel: $('destLabel'), destPath: $('destPath'), changeFolder: $('changeFolder'), destHint: $('destHint'),
   job: $('job'), thumb: $('jobThumb'), title: $('jobTitle'), meta: $('jobMeta'), bar: $('jobBar'),
-  status: $('jobStatus'), actions: $('jobActions'), play: $('play'), showFile: $('showFile'), openFolder: $('openFolder'),
+  status: $('jobStatus'), actions: $('jobActions'), play: $('play'), showFile: $('showFile'),
+  guideBtn: $('guideBtn'), guide: $('guide'), guideBody: $('guideBody'), guideClose: $('guideClose'),
   quality: $('quality'), qualityChips: $('qualityChips'),
   version: $('version'), engine: $('engine'), engineText: $('engineText'),
 };
@@ -336,12 +337,30 @@ ui.form.addEventListener('submit', (e) => {
   e.preventDefault();
   startDownload();
 });
-ui.openFolder.addEventListener('click', () => api.openFolder(lastKind));
 ui.showFile.addEventListener('click', () => lastFile && api.showFile(lastFile));
 ui.play.addEventListener('click', async () => {
   if (!lastFile) return;
   const err = await api.playFile(lastFile);
   if (err) note(err, true);
+});
+
+// ---------- Ghidul în aplicație (copie locală a GHID_UTILIZARE.md) ----------
+ui.guideBtn.addEventListener('click', async () => {
+  if (!ui.guideBody.innerHTML) ui.guideBody.innerHTML = await api.getGuide();
+  ui.guide.showModal();
+  ui.guideBody.scrollTop = 0;
+});
+ui.guideClose.addEventListener('click', () => ui.guide.close());
+ui.guide.addEventListener('click', (e) => {
+  if (e.target === ui.guide) ui.guide.close(); // clic în afara ghidului
+});
+// cuprinsul: derulare în interiorul ghidului
+ui.guideBody.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]');
+  if (!link) return;
+  e.preventDefault();
+  const t = ui.guideBody.querySelector(`[id="${link.getAttribute('href').slice(1)}"]`);
+  if (t) t.scrollIntoView({ block: 'start' });
 });
 
 api.onEngine(showEngine);
@@ -364,10 +383,11 @@ api.onJob(showJob);
 if (api.captureMode) {
   document.body.classList.add('capture');
   const meta = {
-    fileBase: 'jawed - Me at the zoo', channel: 'jawed', duration: 19,
+    fileBase: 'Me at the zoo', channel: 'jawed', duration: 19,
     thumbnail: 'https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg',
   };
-  window.gmnDemo = (name, theme) => {
+  window.gmnDemo = async (name, theme) => {
+    if (ui.guide.open) ui.guide.close();
     showTheme(theme);
     showEngine({ state: 'ready' });
     ui.job.hidden = true;
@@ -380,13 +400,19 @@ if (api.captureMode) {
     onLinkChanged();
     ui.url.blur();
     setWorking(false);
+    if (name === 'ghid') {
+      ui.guideBody.innerHTML = await api.getGuide();
+      ui.guide.showModal();
+      ui.guideBody.scrollTop = 0;
+      return;
+    }
     if (name === 'gol' || name === 'tiktok' || name === 'instagram') return;
     ui.url.value = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
     onLinkChanged();
     if (name === 'link') return;
     showJob({ stage: 'info' });
     if (name === 'video') {
-      showJob({ stage: 'meta', meta: { ...meta, fileBase: 'Blender - Big Buck Bunny', channel: 'Blender', duration: 635, thumbnail: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg' }, format: 'mp4', choice: { height: 1080, fps: 60, size: 292e6 } });
+      showJob({ stage: 'meta', meta: { ...meta, fileBase: 'Big Buck Bunny - Official Blender Foundation Short Film', channel: 'Blender', duration: 635, thumbnail: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg' }, format: 'mp4', choice: { height: 1080, fps: 60, size: 292e6 } });
       ui.url.value = '';
       onLinkChanged();
       return showJob({ stage: 'done', file: '', folder: 'video' });

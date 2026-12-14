@@ -5,7 +5,7 @@ la cea mai înaltă calitate, fără reclame și fără pop-up-uri, în identita
 
 **Descarcă:** [ultima versiune](https://github.com/AlexDanielC/gmn-sound-converter/releases/latest)
 
-**Versiunea:** 0.3.0 – YouTube: MP3 320 kbps, Video MP4 compatibil (până la 1080p), Audio original M4A · [ghidul de utilizare](GHID_UTILIZARE.md) · [istoricul versiunilor](CHANGELOG.md) · [planul](PLAN.md)
+**Versiunea:** 0.4.0 – ghidul în aplicație; YouTube: MP3 320 kbps, Video MP4 compatibil (până la 1080p), Audio original M4A · [ghidul de utilizare](GHID_UTILIZARE.md) · [istoricul versiunilor](CHANGELOG.md) · [planul](PLAN.md)
 
 ![GMN Sound Converter](docs/capturi/gol.png)
 
@@ -16,4 +16,5 @@ npm start                       # pornește aplicația
 npm test                        # mutarea de la numele vechi + motorul (o descărcare reală)
 npm run capturi                 # reface capturile din docs/capturi
 npm run dist                    # creează installerul în dist/
+npm run instaleaza              # construiește, instalează peste versiunea veche și pornește aplicația
 ```

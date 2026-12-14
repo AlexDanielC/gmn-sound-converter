@@ -17,8 +17,14 @@ const cases = [
   [{ title: 'Calm Down', artist: 'Rema, Selena Gomez', track: 'Calm Down' }, 'Rema, Selena Gomez - Calm Down'],
   [{ title: 'Song (feat. X) | Album 2024', channel: 'Band - Topic' }, 'Band - Song (feat. X)'],
   [{ title: 'AC/DC - Back In Black (Official 4K Video)', channel: 'AC/DC' }, 'AC-DC - Back In Black'],
+  [{ title: 'Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film', channel: 'Blender', categories: ['Film & Animation'] },
+    'Big Buck Bunny - Official Blender Foundation Short Film'],
+  [{ title: 'Cum faci cozonac pufos 🍞 #reteta #shorts', channel: 'Bucătăria Mea', categories: ['Howto & Style'] }, 'Cum faci cozonac pufos'],
+  [{ title: 'Carmen de la Sălciua-Program de Bihor-Nuntă 2026 🤠🎻🎺💃💖🌺', channel: 'Kreative Empire', categories: ['Music'] },
+    'Kreative Empire - Carmen de la Sălciua-Program de Bihor-Nuntă 2026'],
+  [{ title: 'Inna - Flashbacks (Official Video) | 4K', channel: 'INNA', categories: ['Music'] }, 'Inna - Flashbacks'],
 ];
-for (const [info, expected] of cases) assert.strictEqual(describe(info).fileBase, expected);
+for (const [info, expected] of cases) assert.strictEqual(describe(info).fileBase, expected, info.title);
 console.log('✓ numele fișierelor');
 
 // 2. Alegerea formatelor (lista reală, prescurtată, de la „Big Buck Bunny 4K”)

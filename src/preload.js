@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('gmn', {
   showFile: (file) => ipcRenderer.invoke('show-file', file),
   playFile: (file) => ipcRenderer.invoke('play-file', file),
   readClipboard: () => ipcRenderer.invoke('read-clipboard'),
+  getGuide: () => ipcRenderer.invoke('guide'),
   onEngine: (fn) => ipcRenderer.on('engine', (e, s) => fn(s)),
   onJob: (fn) => ipcRenderer.on('job', (e, s) => fn(s)),
 });
