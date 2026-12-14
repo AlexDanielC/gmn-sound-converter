@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## v0.4.1 – 14.12.2026
+- Butonul **Ghid** se numește acum **Ajutor**. Fereastra lui are titlul „Ajutor – cum se folosește aplicația”.
+
 ## v0.4.0 – 14.12.2026 · Ghidul în aplicație, așezarea nouă
 - **Ghidul în aplicație**: butonul **Ghid**, sus, în dreapta, deschide ghidul complet, cu capturi și cuprins pe care se poate da clic.
   Ghidul e o copie locală, deci merge și fără internet.

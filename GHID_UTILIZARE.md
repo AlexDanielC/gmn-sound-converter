@@ -1,6 +1,6 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.4.0 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ghid** (sus, în dreapta)*
+*Versiunea 0.4.1 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
 
 **Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Numele fișierelor](#5-numele-fișierelor) · [Unde se salvează](#6-unde-se-salvează-fișierele) · [Tema](#7-tema-deschisă-și-tema-întunecată) · [Instagram și TikTok](#8-instagram-și-tiktok-în-curând) · [Calitatea](#9-despre-calitate) · [Probleme](#10-când-ceva-nu-merge)
 
@@ -20,7 +20,7 @@ La prima pornire, aplicația instalează singură componenta de descărcare. Dur
 ![Fereastra aplicației](docs/capturi/gol.png)
 
 De sus în jos:
-- **Sus, în dreapta**: butonul **Ghid** (acest ghid) și comutatorul de temă ☀ / ☾.
+- **Sus, în dreapta**: butonul **Ajutor** (acest ghid) și comutatorul de temă ☀ / ☾.
 - **Platforma**: YouTube, Instagram sau TikTok. Când lipești un link, fila potrivită se alege singură.
 - **Câmpul pentru link**, cu butonul **Lipește**.
 - **Ce vrei să descarci?**: formatul (Audio MP3, Video MP4 sau Audio original). Îl alegi o dată și aplicația îl ține minte.

@@ -5,7 +5,7 @@ la cea mai înaltă calitate, fără reclame și fără pop-up-uri, în identita
 
 **Descarcă:** [ultima versiune](https://github.com/AlexDanielC/gmn-sound-converter/releases/latest)
 
-**Versiunea:** 0.4.0 – ghidul în aplicație; YouTube: MP3 320 kbps, Video MP4 compatibil (până la 1080p), Audio original M4A · [ghidul de utilizare](GHID_UTILIZARE.md) · [istoricul versiunilor](CHANGELOG.md) · [planul](PLAN.md)
+**Versiunea:** 0.4.1 – ghidul în aplicație (butonul „Ajutor”); YouTube: MP3 320 kbps, Video MP4 compatibil (până la 1080p), Audio original M4A · [ghidul de utilizare](GHID_UTILIZARE.md) · [istoricul versiunilor](CHANGELOG.md) · [planul](PLAN.md)
 
 ![GMN Sound Converter](docs/capturi/gol.png)
 
