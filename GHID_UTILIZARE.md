@@ -1,6 +1,6 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.5.0 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
+*Versiunea 0.5.1 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
 
 **Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Numele fișierelor](#5-numele-fișierelor) · [Unde se salvează](#6-unde-se-salvează-fișierele) · [Tema](#7-tema-deschisă-și-tema-întunecată) · [Instagram](#8-instagram) · [TikTok](#9-tiktok-în-curând) · [Calitatea](#10-despre-calitate) · [Probleme](#11-când-ceva-nu-merge)
 
@@ -82,7 +82,7 @@ La Instagram, aplicația **nu descarcă nimic automat**: întâi îți arată po
 Instagram nu mai lasă pe nimeni să vadă story-uri, profiluri sau poze fără cont. De aceea, la prima folosire:
 1. Pe fila **Instagram**, apasă **Conectează-te**.
 2. Se deschide pagina oficială de login Instagram. Te conectezi acolo, iar aplicația nu vede parola.
-3. Fereastra se închide singură, iar bara arată **Conectat la Instagram**. Conectarea rămâne ținută minte.
+3. Fereastra se închide singură, iar bara arată **Conectat la Instagram ca @cont** (numele apare dacă te-ai conectat cu numele de utilizator, nu cu email sau telefon). Conectarea rămâne ținută minte.
 
 ![Conectarea la Instagram](docs/capturi/instagram.png)
 

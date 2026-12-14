@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## v0.5.1 – 15.12.2026
+- Bara de Instagram arată acum **„Conectat la Instagram ca @cont”**. Numele e cel scris la login, dacă te conectezi cu numele de utilizator (nu cu email sau telefon).
+  Aplicația nu mai face nicio cerere în plus către Instagram pentru el. Dacă erai deja conectat, apasă o dată „Deconectează” și „Conectează-te”.
+
 ## v0.5.0 – 15.12.2026 · Instagram
 - **Fila Instagram funcționează.** Conectarea se face o singură dată, în fereastra oficială de login Instagram.
   Aplicația nu vede parola, iar sesiunea rămâne doar pe calculator. Se recomandă un cont secundar.

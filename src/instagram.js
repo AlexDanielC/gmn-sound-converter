@@ -9,7 +9,6 @@ const path = require('path');
 
 const PARTITION = 'persist:instagram';
 const LOGIN_URL = 'https://www.instagram.com/accounts/login/';
-const APP_ID = '936619743392459'; // identificatorul public al site-ului web Instagram
 
 class Instagram {
   constructor({ dataDir }) {
@@ -65,7 +64,7 @@ class Instagram {
         if (done) return;
         done = true;
         this.ses.cookies.removeListener('changed', onCookie);
-        if (await this.sessionId()) await this.fetchUsername();
+        if (await this.sessionId()) await this.saveUsername(w);
         if (!w.isDestroyed()) w.close();
         resolve(await this.status());
       };
@@ -75,36 +74,29 @@ class Instagram {
       this.ses.cookies.on('changed', onCookie);
       w.on('closed', finish);
     });
+    // Numele de utilizator scris în formular, ținut minte pe pagină (sessionStorage rămâne între paginile
+    // Instagram din aceeași fereastră). Nu se citește nimic altceva și nu se face nicio cerere în plus.
+    w.webContents.on('did-finish-load', () => {
+      w.webContents.executeJavaScript(`document.addEventListener('input', (e) => {
+        const t = e.target;
+        if (t && t.tagName === 'INPUT' && t.type !== 'password') sessionStorage.setItem('gmnUser', t.value);
+      }, true); true`).catch(() => {});
+    });
     w.loadURL(LOGIN_URL);
     return this.pending;
   }
 
-  // Numele contului (@...), cerut o singură dată după conectare. Dacă Instagram nu-l dă, bara arată
-  // doar „Conectat la Instagram” (nu insistăm: cererile repetate pot atrage restricții pe cont).
-  async fetchUsername() {
-    let username = '';
-    const [id] = await this.ses.cookies.get({ url: 'https://www.instagram.com', name: 'ds_user_id' });
-    const [csrf] = await this.ses.cookies.get({ url: 'https://www.instagram.com', name: 'csrftoken' });
-    const urls = [
-      id && `https://www.instagram.com/api/v1/users/${id.value}/info/`,
-    ].filter(Boolean);
-    for (const url of urls) {
-      try {
-        const r = await this.ses.fetch(url, {
-          headers: {
-            'X-IG-App-ID': APP_ID,
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRFToken': csrf ? csrf.value : '',
-            Referer: 'https://www.instagram.com/',
-          },
-        });
-        if (r.ok) username = ((await r.json()).user || {}).username || '';
-      } catch {}
-      if (username) break;
-    }
+  // Numele contului (@...) pentru bara „Conectat ca @…”: ce s-a scris la login, dacă e un nume de utilizator
+  // (nu email sau telefon). Altfel bara arată doar „Conectat la Instagram”.
+  async saveUsername(w) {
+    let typed = '';
+    try {
+      if (!w.isDestroyed()) typed = (await w.webContents.executeJavaScript("sessionStorage.getItem('gmnUser') || ''")) || '';
+    } catch {}
+    typed = String(typed).trim().replace(/^@/, '').toLowerCase();
+    const username = /^[a-z0-9._]{1,30}$/.test(typed) && !/^[\d.]+$/.test(typed) ? typed : '';
     fs.mkdirSync(this.dataDir, { recursive: true });
     fs.writeFileSync(this.infoFile, JSON.stringify({ username }));
-    return username;
   }
 
   // Scrie cookie-urile curente în formatul Netscape (cookies.txt), citit de yt-dlp și gallery-dl.
