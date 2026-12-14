@@ -23,16 +23,6 @@ const PLATFORMS = {
       { id: 'original', kind: 'audio', name: 'Audio original', sub: 'exact sunetul de pe YouTube, fără conversie' },
     ],
   },
-  tiktok: {
-    name: 'TikTok',
-    re: /^(https?:\/\/)?((www|m|vm|vt)\.)?tiktok\.com\/\S+/i,
-    placeholder: 'Lipește aici linkul de pe TikTok',
-    formats: [
-      { id: 'video', kind: 'video', name: 'Video', sub: 'fără watermark' },
-      { id: 'photo', kind: 'photo', name: 'Poze', sub: 'din postările cu imagini' },
-      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3' },
-    ],
-  },
   instagram: {
     name: 'Instagram',
     re: /^(https?:\/\/)?(www\.)?(instagram\.com|instagr\.am)\/\S+/i,
@@ -41,6 +31,16 @@ const PLATFORMS = {
       { id: 'video', kind: 'video', name: 'Video / Reel', sub: 'clipuri și reels' },
       { id: 'photo', kind: 'photo', name: 'Poze', sub: 'postări și carusele' },
       { id: 'story', kind: 'video', name: 'Story', sub: 'poze și clipuri din story' },
+      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3' },
+    ],
+  },
+  tiktok: {
+    name: 'TikTok',
+    re: /^(https?:\/\/)?((www|m|vm|vt)\.)?tiktok\.com\/\S+/i,
+    placeholder: 'Lipește aici linkul de pe TikTok',
+    formats: [
+      { id: 'video', kind: 'video', name: 'Video', sub: 'fără watermark' },
+      { id: 'photo', kind: 'photo', name: 'Poze', sub: 'din postările cu imagini' },
       { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3' },
     ],
   },

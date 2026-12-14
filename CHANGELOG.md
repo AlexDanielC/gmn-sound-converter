@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## v0.3.0 – în lucru
+- Ordinea filelor: **YouTube · Instagram · TikTok** (YouTube rămâne prioritar).
+
 ## v0.2.2 – 14.12.2026
 - Sus, în stânga, revine logo-ul GMN Sound cu eticheta **„Converter”**. Își schimbă și el culoarea după temă.
 - Depozitul GitHub se numește acum **gmn-sound-converter**. Linkurile vechi duc automat la cel nou.
