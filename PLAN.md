@@ -61,6 +61,8 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | v1.0.0 | Ghidul complet cu capturi, testare finală pe Windows și Mac |
 | final | **Montajul before/after** cu procesul de dezvoltare (ca la „Eu Știu!”) |
 
+**Unde am rămas (15.12.2026):** v0.7.2 e gata și instalată (după v0.7.0 au urmat două corecturi mici: textul „Ai mai descărcat asta…” și copyright-ul din subsol). **Următoarea etapă: v0.8.0 – Playlisturi**: întâi planul, discutat și aprobat.
+
 ## 6. Documentație (de la început)
 - `CHANGELOG.md` – istoricul versiunilor.
 - `GHID_UTILIZARE.md` – ghidul de utilizare, cu **capturi refăcute automat** la fiecare versiune (`docs/capturi/`).
