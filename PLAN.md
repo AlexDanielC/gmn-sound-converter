@@ -32,7 +32,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 ## 4. Tehnic (decizia dezvoltării)
 - Motorul: **yt-dlp** (extragerea celor mai bune fluxuri) + **ffmpeg** (îmbinarea video+audio, conversia MP3, coperta și etichetele piesei).
 - Interfața: **Electron**. Installer NSIS (electron-builder), fără drepturi de administrator, cu scurtătură pe Desktop.
-- yt-dlp se descarcă la prima pornire în `%APPDATA%\GMNSound YT Converter\bin` și se actualizează o dată pe zi; ffmpeg vine în installer (`ffmpeg-static`).
+- yt-dlp se descarcă la prima pornire în `%APPDATA%\GMNSound YT Converter\bin` și se actualizează la fiecare pornire a aplicației; ffmpeg vine în installer (`ffmpeg-static`).
 - YouTube cere de la sfârșitul lui 2025 un „JS runtime” pentru yt-dlp: îl folosim pe **Electron însuși în mod Node** (`ELECTRON_RUN_AS_NODE`), deci colegii nu instalează nimic în plus.
 - Distribuire: **GitHub Releases** (depozitul e public, linkul de descărcare merge fără cont). Publicarea unei versiuni – doar cu acordul lui Alex.
 - Calitate: video = cel mai bun flux disponibil (1080p / 4K / 8K) + cel mai bun audio; MP3 = 320 kbps CBR, cu copertă și titlu/artist în fișier.

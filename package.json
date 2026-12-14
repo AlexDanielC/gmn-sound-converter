@@ -1,7 +1,7 @@
 {
   "name": "gmnsound-yt-converter",
   "productName": "GMNSound YT Converter",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Descarcă muzică și clipuri de pe YouTube la cea mai înaltă calitate – GMN Sound",
   "main": "src/main.js",
   "author": "GMN Sound",

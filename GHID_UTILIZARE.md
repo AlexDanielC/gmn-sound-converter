@@ -1,9 +1,9 @@
 # Ghid de utilizare – GMNSound YT Converter
 
-*Versiunea 0.1.0 · capturile se refac automat la fiecare versiune*
+*Versiunea 0.1.1 · capturile se refac automat la fiecare versiune*
 
 ## 1. Instalarea (o singură dată)
-1. Descarcă fișierul **`GMNSound-YT-Converter-Setup-0.1.0.exe`** din linkul primit.
+1. Descarcă fișierul **`GMNSound-YT-Converter-Setup-0.1.1.exe`** din linkul primit.
 2. Deschide-l cu dublu clic. Instalarea durează câteva secunde, nu cere parolă de administrator și pornește aplicația la final.
 3. Pe Desktop apare scurtătura **GMNSound YT Converter**.
 
@@ -33,7 +33,7 @@ La prima pornire, aplicația își descarcă singură motorul (câteva secunde, 
 - Dacă linkul e dintr-un playlist, se descarcă doar clipul respectiv.
 - Dacă piesa e deja în folder, aplicația nu o mai descarcă și îți spune asta.
 - Folderul de salvare se deschide oricând din colțul din stânga jos.
-- Punctul verde din dreapta jos înseamnă că motorul e la zi. Aplicația îl actualizează singură o dată pe zi.
+- Punctul verde din dreapta jos înseamnă că motorul e la zi. Aplicația îl actualizează singură la fiecare pornire.
 
 ## 3. Despre calitate
 - **MP3 320 kbps** e cea mai mare calitate a formatului MP3 și merge pe orice dispozitiv.

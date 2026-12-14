@@ -7,15 +7,15 @@ const path = require('path');
 const { Engine, isYouTubeUrl } = require('./engine');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
-const DAY = 24 * 60 * 60 * 1000;
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// O singură fereastră deschisă (modurile de test și de capturi pot rula alături).
+if (!CAPTURE_DIR && !process.env.GMN_SELFTEST && !app.requestSingleInstanceLock()) app.quit();
 
 // ---------- Setări (ținute minte între porniri) ----------
 const settingsFile = () => path.join(app.getPath('userData'), 'setari.json');
 function defaultSettings() {
   const root = path.join(app.getPath('desktop'), 'GMNSound YT Converter');
-  return { audioDir: path.join(root, 'Audio'), videoDir: path.join(root, 'Video'), lastUpdateCheck: 0 };
+  return { audioDir: path.join(root, 'Audio'), videoDir: path.join(root, 'Video') };
 }
 let settings;
 function loadSettings() {
@@ -62,19 +62,11 @@ function startEngine() {
       const pct = Math.round(p * 100);
       if (pct !== lastPct) setEngine({ state: 'installing', progress: (lastPct = pct) / 100 });
     });
-    if (fresh) {
-      settings.lastUpdateCheck = Date.now();
-      saveSettings();
-      return setEngine({ state: 'ready', version, updated: false });
-    }
-    if (Date.now() - settings.lastUpdateCheck > DAY) {
-      setEngine({ state: 'updating', version });
-      const r = await engine.update();
-      settings.lastUpdateCheck = Date.now();
-      saveSettings();
-      return setEngine({ state: 'ready', version: r.version, updated: r.updated });
-    }
-    setEngine({ state: 'ready', version });
+    // Abia descărcat = deja ultima versiune; altfel se caută o actualizare la fiecare pornire.
+    if (fresh) return setEngine({ state: 'ready', version, updated: false });
+    setEngine({ state: 'updating', version });
+    const r = await engine.update();
+    setEngine({ state: 'ready', version: r.version, updated: r.updated });
   })().catch((e) => {
     setEngine({ state: 'error', message: 'Motorul nu a putut fi pregătit. Verifică conexiunea la internet.' });
     throw e;
