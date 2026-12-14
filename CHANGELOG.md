@@ -1,5 +1,17 @@
 # Istoricul versiunilor
 
+## v0.2.0 – 14.12.2026 · Interfața nouă
+- **Temă întunecată și temă deschisă**, cu un comutator sus, în dreapta. Logo-ul își schimbă culoarea după temă, iar tema aleasă e ținută minte.
+- **Logo-ul GMN Sound, mare, în centru**. Sloganul a fost scos.
+- **File pentru platforme: YouTube, TikTok și Instagram.** Când lipești un link, fila potrivită se alege singură.
+  TikTok și Instagram arată deja ce vor putea descărca (video, poze, story, doar sunetul), dar sunt marcate „indisponibil momentan”.
+- **„Ce vrei să descarci?”**: formatul se alege o dată și rămâne ținut minte pentru fiecare platformă.
+- **Butonul „Lipește”** devine o **săgeată „Descarcă”** de îndată ce în câmp există un link (și când e lipit manual, cu Ctrl+V). Enter face același lucru.
+- **„Salvează în”**: secțiune vizibilă cu folderul curent și butonul **„Schimbă folderul”**. La prima folosire apare o indicație.
+  Muzica, clipurile și pozele au fiecare folderul lor (Audio / Video / Poze). Un clic pe cale deschide folderul.
+- În subsol apare **versiunea aplicației**. Componenta de descărcare (yt-dlp) se afișează doar când contează (instalare, actualizare, eroare), explicată pe înțeles.
+- Corectură: testele automate folosesc acum un profil separat și nu mai pot modifica setările utilizatorului.
+
 ## v0.1.1 – 14.12.2026
 - Motorul (yt-dlp) caută actualizări **la fiecare pornire** a aplicației, nu o dată pe zi.
 

@@ -1,29 +1,58 @@
 // Procesul principal Electron: fereastra, setările, motorul și legătura cu interfața.
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, nativeTheme } = require('electron');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { Engine, isYouTubeUrl } = require('./engine');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
+const SELFTEST = process.env.GMN_SELFTEST || '';
 
-// O singură fereastră deschisă (modurile de test și de capturi pot rula alături).
-if (!CAPTURE_DIR && !process.env.GMN_SELFTEST && !app.requestSingleInstanceLock()) app.quit();
+// Testele și capturile folosesc un profil separat: nu ating niciodată setările reale ale utilizatorului.
+if (CAPTURE_DIR || SELFTEST) {
+  app.setPath('userData', path.join(os.tmpdir(), CAPTURE_DIR ? 'gmn-converter-capturi' : 'gmn-converter-test'));
+} else if (!app.requestSingleInstanceLock()) {
+  app.quit(); // o singură fereastră deschisă
+}
+
+// ---------- Culorile ferestrei pe teme ----------
+const THEMES = {
+  dark: { bg: '#0B0B0D', symbols: '#A1A1A6' },
+  light: { bg: '#F2F2F3', symbols: '#3A3A3F' },
+};
 
 // ---------- Setări (ținute minte între porniri) ----------
+// Tipurile de fișiere și folderele lor implicite.
+const KINDS = { audio: 'Audio', video: 'Video', photo: 'Poze' };
+
 const settingsFile = () => path.join(app.getPath('userData'), 'setari.json');
 function defaultSettings() {
   const root = path.join(app.getPath('desktop'), 'GMNSound YT Converter');
-  return { audioDir: path.join(root, 'Audio'), videoDir: path.join(root, 'Video') };
+  return {
+    folders: Object.fromEntries(Object.entries(KINDS).map(([k, name]) => [k, path.join(root, name)])),
+    folderChosen: false, // a ales utilizatorul măcar o dată folderul? (altfel îi arătăm indicația)
+    theme: nativeTheme.shouldUseDarkColors ? 'dark' : 'light',
+    platform: 'youtube',
+    formats: { youtube: 'mp3', tiktok: 'video', instagram: 'video' },
+  };
 }
 let settings;
 function loadSettings() {
+  const d = defaultSettings();
+  let s = {};
   try {
-    settings = { ...defaultSettings(), ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) };
-  } catch {
-    settings = defaultSettings();
+    s = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
+  } catch {}
+  // v0.1.x păstra doar audioDir/videoDir
+  if (s.audioDir || s.videoDir) {
+    s.folders = { ...d.folders, audio: s.audioDir || d.folders.audio, video: s.videoDir || d.folders.video };
+    delete s.audioDir;
+    delete s.videoDir;
+    delete s.lastUpdateCheck;
   }
+  settings = { ...d, ...s, folders: { ...d.folders, ...s.folders }, formats: { ...d.formats, ...s.formats } };
 }
 function saveSettings() {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
@@ -68,7 +97,7 @@ function startEngine() {
     const r = await engine.update();
     setEngine({ state: 'ready', version: r.version, updated: r.updated });
   })().catch((e) => {
-    setEngine({ state: 'error', message: 'Motorul nu a putut fi pregătit. Verifică conexiunea la internet.' });
+    setEngine({ state: 'error' });
     throw e;
   });
   engineReady.catch(() => {}); // eroarea e deja afișată în pagină
@@ -92,7 +121,11 @@ async function downloadMp3(url, send) {
     }
     const meta = await engine.info(url);
     send({ stage: 'meta', meta });
-    const res = await engine.downloadMp3(meta, settings.audioDir, (p) => send({ stage: p.phase, ...p }));
+    const res = await engine.downloadMp3(meta, settings.folders.audio, (p) => send({ stage: p.phase, ...p }));
+    if (!settings.folderChosen) {
+      settings.folderChosen = true; // a văzut unde ajung fișierele; indicația nu mai e necesară
+      saveSettings();
+    }
     send({ stage: 'done', ...res });
     return res;
   } finally {
@@ -101,18 +134,26 @@ async function downloadMp3(url, send) {
 }
 
 // ---------- Fereastra ----------
+function applyTheme() {
+  const t = THEMES[settings.theme] || THEMES.dark;
+  if (!win || win.isDestroyed()) return;
+  win.setBackgroundColor(t.bg);
+  if (process.platform !== 'darwin') win.setTitleBarOverlay({ color: t.bg, symbolColor: t.symbols, height: 44 });
+}
+
 function createWindow() {
+  const t = THEMES[settings.theme] || THEMES.dark;
   win = new BrowserWindow({
-    width: 920,
-    height: 640,
-    minWidth: 720,
-    minHeight: 560,
+    width: 980,
+    height: 760,
+    minWidth: 780,
+    minHeight: 620,
     show: false,
-    backgroundColor: '#0B0B0D',
+    backgroundColor: t.bg,
     title: 'GMNSound YT Converter',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0B0B0D', symbolColor: '#A1A1A6', height: 44 },
+    titleBarOverlay: { color: t.bg, symbolColor: t.symbols, height: 44 },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -139,13 +180,17 @@ function createWindow() {
 }
 
 // Modul de capturi (scripts/capturi.js): fereastra ascunsă, stări demonstrative, PNG-uri.
+// Fiecare stare are forma „nume” sau „nume@tema” (ex. gol@light).
 async function runCaptures() {
   const states = (process.env.GMN_CAPTURE_STATES || 'gol').split(',');
   fs.mkdirSync(CAPTURE_DIR, { recursive: true });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await win.webContents.executeJavaScript('document.fonts.ready.then(() => true)');
   for (const s of states) {
-    await win.webContents.executeJavaScript(`window.gmnDemo(${JSON.stringify(s)})`);
+    const [name, theme = 'dark'] = s.split('@');
+    settings.theme = theme;
+    applyTheme();
+    await win.webContents.executeJavaScript(`window.gmnDemo(${JSON.stringify(name)}, ${JSON.stringify(theme)})`);
     // așteaptă imaginile (coperta vine de pe internet), cel mult 6 s
     for (let i = 0; i < 30; i++) {
       const done = await win.webContents.executeJavaScript('[...document.images].every((i) => !i.getAttribute("src") || i.complete)');
@@ -154,7 +199,7 @@ async function runCaptures() {
     }
     await wait(500);
     const img = await win.webContents.capturePage();
-    const file = path.join(CAPTURE_DIR, `${s}.png`);
+    const file = path.join(CAPTURE_DIR, `${name}${theme === 'dark' ? '' : '-' + theme}.png`);
     fs.writeFileSync(file, img.toPNG());
     console.log('captură:', file);
   }
@@ -162,9 +207,17 @@ async function runCaptures() {
 }
 
 // ---------- Legătura cu interfața ----------
+const publicSettings = () => ({
+  folders: settings.folders,
+  folderChosen: settings.folderChosen,
+  theme: settings.theme,
+  platform: settings.platform,
+  formats: settings.formats,
+});
+
 ipcMain.handle('state', () => ({
   appVersion: app.getVersion(),
-  settings: { audioDir: settings.audioDir, videoDir: settings.videoDir },
+  settings: publicSettings(),
   engine: engineStatus,
 }));
 ipcMain.handle('download-mp3', async (e, url) => {
@@ -177,15 +230,43 @@ ipcMain.handle('download-mp3', async (e, url) => {
     return { ok: false, message };
   }
 });
-ipcMain.handle('open-folder', (e, which) => {
-  const dir = which === 'video' ? settings.videoDir : settings.audioDir;
+// Preferințe mici, ținute minte: tema, platforma și formatul alese.
+ipcMain.handle('set-pref', (e, key, value) => {
+  if (key === 'theme' && THEMES[value]) {
+    settings.theme = value;
+    applyTheme();
+  } else if (key === 'platform' && ['youtube', 'tiktok', 'instagram'].includes(value)) {
+    settings.platform = value;
+  } else if (key === 'format' && value && settings.formats[value.platform] !== undefined) {
+    settings.formats[value.platform] = String(value.format);
+  } else return publicSettings();
+  if (!CAPTURE_DIR) saveSettings();
+  return publicSettings();
+});
+ipcMain.handle('choose-folder', async (e, kind) => {
+  if (!KINDS[kind]) return publicSettings();
+  const r = await dialog.showOpenDialog(win, {
+    title: `Alege folderul pentru ${KINDS[kind].toLowerCase()}`,
+    defaultPath: settings.folders[kind],
+    buttonLabel: 'Salvează aici',
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (!r.canceled && r.filePaths[0]) {
+    settings.folders[kind] = r.filePaths[0];
+    settings.folderChosen = true;
+    saveSettings();
+  }
+  return publicSettings();
+});
+ipcMain.handle('open-folder', (e, kind) => {
+  const dir = settings.folders[kind] || settings.folders.audio;
   fs.mkdirSync(dir, { recursive: true });
   return shell.openPath(dir);
 });
 ipcMain.handle('show-file', (e, file) => {
   // Doar fișiere din folderele aplicației.
   const f = path.resolve(String(file));
-  if ([settings.audioDir, settings.videoDir].some((d) => f.startsWith(path.resolve(d) + path.sep))) {
+  if (Object.values(settings.folders).some((d) => f.startsWith(path.resolve(d) + path.sep))) {
     shell.showItemInFolder(f);
   }
 });
@@ -193,9 +274,9 @@ ipcMain.handle('read-clipboard', () => clipboard.readText());
 
 // Autotest (GMN_SELFTEST=<link> GMN_SELFTEST_DIR=<folder>): pornește motorul, descarcă un MP3, iese.
 async function selfTest() {
-  settings.audioDir = process.env.GMN_SELFTEST_DIR || settings.audioDir;
+  settings.folders.audio = process.env.GMN_SELFTEST_DIR || settings.folders.audio;
   startEngine();
-  const res = await downloadMp3(process.env.GMN_SELFTEST, (m) => {
+  const res = await downloadMp3(SELFTEST, (m) => {
     if (m.stage !== 'download') console.log('job:', JSON.stringify(m));
   });
   console.log('motor:', JSON.stringify(engineStatus));
@@ -204,7 +285,7 @@ async function selfTest() {
 
 app.whenReady().then(() => {
   loadSettings();
-  if (process.env.GMN_SELFTEST) {
+  if (SELFTEST) {
     return selfTest().then(() => app.exit(0), (e) => {
       console.error('EROARE:', e.message);
       app.exit(1);

@@ -1,18 +1,64 @@
-// Interfața: câmpul de link, butonul MP3, progresul și starea motorului.
+// Interfața: platformele, câmpul de link, formatele, folderul, progresul și tema.
 'use strict';
 
 const $ = (id) => document.getElementById(id);
 const api = window.gmn;
-const YT_RE = /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/)|youtu\.be\/)\S+/i;
+
+// ---------- Platformele și formatele ----------
+// kind = folderul în care ajunge fișierul (audio / video / photo); ready = funcționează deja.
+const ICONS = {
+  youtube: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg>',
+  tiktok: '<svg viewBox="0 0 24 24"><path d="M14 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.5 2.6 2.3 4.3 5 4.6"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7v.01"/></svg>',
+};
+const PLATFORMS = {
+  youtube: {
+    name: 'YouTube',
+    ready: true,
+    re: /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/)|youtu\.be\/)\S+/i,
+    placeholder: 'Lipește aici linkul clipului de pe YouTube',
+    formats: [
+      { id: 'mp3', kind: 'audio', name: 'Audio MP3', sub: '320 kbps, cu copertă și titlu', ready: true },
+      { id: 'mp4', kind: 'video', name: 'Video MP4', sub: 'la cea mai bună calitate disponibilă' },
+      { id: 'original', kind: 'audio', name: 'Audio original', sub: 'exact sunetul de pe YouTube, fără conversie' },
+    ],
+  },
+  tiktok: {
+    name: 'TikTok',
+    re: /^(https?:\/\/)?((www|m|vm|vt)\.)?tiktok\.com\/\S+/i,
+    placeholder: 'Lipește aici linkul de pe TikTok',
+    formats: [
+      { id: 'video', kind: 'video', name: 'Video', sub: 'fără watermark' },
+      { id: 'photo', kind: 'photo', name: 'Poze', sub: 'din postările cu imagini' },
+      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3' },
+    ],
+  },
+  instagram: {
+    name: 'Instagram',
+    re: /^(https?:\/\/)?(www\.)?(instagram\.com|instagr\.am)\/\S+/i,
+    placeholder: 'Lipește aici linkul de pe Instagram',
+    formats: [
+      { id: 'video', kind: 'video', name: 'Video / Reel', sub: 'clipuri și reels' },
+      { id: 'photo', kind: 'photo', name: 'Poze', sub: 'postări și carusele' },
+      { id: 'story', kind: 'video', name: 'Story', sub: 'poze și clipuri din story' },
+      { id: 'audio', kind: 'audio', name: 'Doar sunetul', sub: 'MP3' },
+    ],
+  },
+};
+const KIND_LABEL = { audio: 'Salvează muzica în', video: 'Salvează clipurile în', photo: 'Salvează pozele în' };
 
 const ui = {
-  form: $('linkForm'), url: $('url'), paste: $('paste'), mp3: $('mp3'), note: $('note'),
+  platforms: $('platforms'), form: $('linkForm'), url: $('url'), paste: $('paste'), go: $('go'), note: $('note'),
+  formats: $('formats'), unavailable: $('unavailable'), unavailableText: $('unavailableText'),
+  destLabel: $('destLabel'), destPath: $('destPath'), changeFolder: $('changeFolder'), destHint: $('destHint'),
   job: $('job'), thumb: $('jobThumb'), title: $('jobTitle'), meta: $('jobMeta'), bar: $('jobBar'),
   status: $('jobStatus'), actions: $('jobActions'), showFile: $('showFile'), openFolder: $('openFolder'),
-  dest: $('dest'), destText: $('destText'), engine: $('engine'), engineText: $('engineText'),
+  version: $('version'), engine: $('engine'), engineText: $('engineText'),
 };
 
+let state = { settings: null, platform: 'youtube' };
 let lastFile = null;
+let lastKind = 'audio';
 let working = false;
 
 // ---------- Formatări ----------
@@ -23,40 +69,149 @@ const fmtDuration = (s) => {
 };
 const fmtSpeed = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB/s` : `${Math.round(b / 1024)} KB/s`);
 const fmtEta = (s) => (s >= 60 ? `~${Math.ceil(s / 60)} min` : `~${Math.max(1, Math.round(s))} s`);
-const shortPath = (p) => p.split(/[\\/]/).slice(-3).join(' › ');
+const shortPath = (p) => p.split(/[\\/]/).filter(Boolean).slice(-3).join('  ›  ');
 
-// ---------- Mesaje discrete ----------
+// ---------- Tema ----------
+function showTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('[data-theme-btn]').forEach((b) => b.classList.toggle('on', b.dataset.themeBtn === theme));
+}
+document.querySelectorAll('[data-theme-btn]').forEach((b) =>
+  b.addEventListener('click', async () => {
+    showTheme(b.dataset.themeBtn);
+    state.settings = await api.setPref('theme', b.dataset.themeBtn);
+  }));
+
+// ---------- Platforme, formate, folder ----------
+const platform = () => PLATFORMS[state.platform];
+const currentFormat = () => {
+  const p = platform();
+  return p.formats.find((f) => f.id === state.settings.formats[state.platform]) || p.formats[0];
+};
+
+function renderPlatforms() {
+  ui.platforms.innerHTML = '';
+  for (const [id, p] of Object.entries(PLATFORMS)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tab' + (id === state.platform ? ' on' : '');
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', id === state.platform);
+    b.innerHTML = ICONS[id] + `<span>${p.name}</span>` + (p.ready ? '' : '<span class="tag">în curând</span>');
+    b.addEventListener('click', () => selectPlatform(id, true));
+    ui.platforms.appendChild(b);
+  }
+}
+
+function renderFormats() {
+  const p = platform();
+  const cur = currentFormat();
+  ui.formats.innerHTML = '';
+  ui.formats.style.gridTemplateColumns = `repeat(${p.formats.length}, 1fr)`;
+  for (const f of p.formats) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'format' + (f.id === cur.id ? ' on' : '');
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', f.id === cur.id);
+    b.disabled = !p.ready;
+    const soon = p.ready && !f.ready ? '<span class="soon">în curând</span>' : '';
+    b.innerHTML = `<span class="f-name">${f.name}</span><span class="f-sub">${f.sub}</span>${soon}`;
+    b.addEventListener('click', () => selectFormat(f.id));
+    ui.formats.appendChild(b);
+  }
+  ui.unavailable.hidden = p.ready;
+  ui.unavailableText.textContent =
+    `${p.name} este indisponibil momentan – vine într-o versiune următoare.`;
+  ui.url.placeholder = p.placeholder;
+  renderDest();
+}
+
+function renderDest() {
+  const kind = currentFormat().kind;
+  ui.destLabel.textContent = KIND_LABEL[kind];
+  ui.destPath.textContent = shortPath(state.settings.folders[kind]);
+  ui.destPath.title = `${state.settings.folders[kind]}\nClic ca să deschizi folderul`;
+  ui.destHint.hidden = state.settings.folderChosen;
+}
+
+async function selectPlatform(id, save) {
+  if (state.platform === id) return;
+  state.platform = id;
+  renderPlatforms();
+  renderFormats();
+  if (save) state.settings = await api.setPref('platform', id);
+}
+
+async function selectFormat(id) {
+  state.settings.formats[state.platform] = id;
+  renderFormats();
+  state.settings = await api.setPref('format', { platform: state.platform, format: id });
+}
+
+ui.changeFolder.addEventListener('click', async () => {
+  state.settings = await api.chooseFolder(currentFormat().kind);
+  renderDest();
+});
+ui.destPath.addEventListener('click', () => api.openFolder(currentFormat().kind));
+
+// ---------- Câmpul de link: „Lipește” când e gol, săgeata „Descarcă” când are text ----------
+function detectPlatform(text) {
+  return Object.keys(PLATFORMS).find((id) => PLATFORMS[id].re.test(text.trim())) || null;
+}
+
+function onLinkChanged() {
+  const text = ui.url.value.trim();
+  ui.paste.hidden = !!text;
+  ui.go.hidden = !text;
+  note('');
+  const found = detectPlatform(text);
+  if (found && found !== state.platform) selectPlatform(found, true);
+  if (found && !PLATFORMS[found].ready) note(`Linkurile de pe ${PLATFORMS[found].name} vor funcționa într-o versiune următoare.`);
+}
+
 function note(text, isError = false) {
   ui.note.textContent = text || '';
   ui.note.classList.toggle('err', !!isError);
   ui.form.classList.toggle('bad', !!isError && !working);
 }
 
-// ---------- Motorul ----------
+ui.url.addEventListener('input', onLinkChanged);
+ui.paste.addEventListener('click', async () => {
+  const text = (await api.readClipboard()).trim();
+  if (!text) return note('Nu ai nimic copiat. Copiază linkul și apasă din nou „Lipește”.', true);
+  ui.url.value = text;
+  onLinkChanged();
+  if (!detectPlatform(text)) note('Textul copiat nu pare să fie un link de pe YouTube, TikTok sau Instagram.', true);
+  ui.url.focus();
+});
+
+// ---------- Componenta de descărcare (yt-dlp) ----------
+let engineHideTimer;
 function showEngine(s) {
+  clearTimeout(engineHideTimer);
   ui.engine.className = 'engine';
-  if (s.state === 'ready') {
-    ui.engine.classList.add('ready');
-    ui.engineText.textContent = s.updated ? `Motor actualizat · ${s.version}` : `Motor la zi · ${s.version}`;
-  } else if (s.state === 'installing') {
-    ui.engine.classList.add('busy');
-    ui.engineText.textContent = `Se instalează motorul… ${Math.round((s.progress || 0) * 100)}%`;
-  } else if (s.state === 'updating') {
-    ui.engine.classList.add('busy');
-    ui.engineText.textContent = 'Se caută actualizări pentru motor…';
-  } else if (s.state === 'error') {
+  ui.engine.title = 'Componenta de descărcare (yt-dlp) se actualizează singură la fiecare pornire, ' +
+    'ca descărcarea să meargă și când YouTube își schimbă site-ul.' + (s.version ? `\nVersiunea ${s.version}` : '');
+  let text = '';
+  if (s.state === 'installing') text = `Prima pornire: se instalează componenta de descărcare… ${Math.round((s.progress || 0) * 100)}%`;
+  else if (s.state === 'updating') text = 'Se verifică actualizările componentei de descărcare…';
+  else if (s.state === 'error') {
     ui.engine.classList.add('error');
-    ui.engineText.textContent = s.message;
-  } else {
-    ui.engine.classList.add('busy');
-    ui.engineText.textContent = 'Se pregătește motorul…';
+    text = 'Componenta de descărcare nu s-a putut pregăti. Verifică internetul și repornește aplicația.';
+  } else if (s.state === 'ready' && s.updated) {
+    ui.engine.classList.add('ok');
+    text = 'Componenta de descărcare a fost actualizată';
+    engineHideTimer = setTimeout(() => (ui.engine.hidden = true), 8000);
   }
+  ui.engineText.textContent = text;
+  ui.engine.hidden = !text; // când totul e în regulă, nu afișăm nimic
 }
 
 // ---------- Descărcarea ----------
 function setWorking(on) {
   working = on;
-  ui.mp3.disabled = on;
+  ui.go.disabled = on;
 }
 
 function showJob(m) {
@@ -94,8 +249,10 @@ function showJob(m) {
       j.className = 'job done';
       ui.bar.parentElement.classList.remove('indeterminate');
       ui.bar.style.width = '100%';
-      ui.status.textContent = m.existed ? '✓ Piesa era deja în folder' : '✓ Gata – salvată în folderul Audio';
+      ui.status.textContent = m.existed ? '✓ Piesa era deja în folder' : '✓ Gata, fișierul e salvat';
       ui.actions.hidden = false;
+      state.settings.folderChosen = true;
+      renderDest();
       break;
     case 'error':
       j.hidden = false;
@@ -109,52 +266,49 @@ function showJob(m) {
   }
 }
 
-async function startMp3() {
+async function startDownload() {
   if (working) return;
   const url = ui.url.value.trim();
   if (!url) {
-    note('Lipește mai întâi un link YouTube.', true);
-    ui.url.focus();
-    return;
+    note('Lipește mai întâi un link.', true);
+    return ui.url.focus();
   }
-  if (!YT_RE.test(url)) {
-    note('Linkul nu pare să fie un clip YouTube.', true);
-    return;
-  }
+  const found = detectPlatform(url);
+  if (!found) return note('Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.', true);
+  if (!PLATFORMS[found].ready) return note(`Descărcarea de pe ${PLATFORMS[found].name} nu este disponibilă momentan.`, true);
+  const f = currentFormat();
+  if (!f.ready) return note(`„${f.name}” vine în curând. Deocamdată poți descărca „Audio MP3”.`, true);
   note('');
   setWorking(true);
+  lastKind = f.kind;
   const res = await api.downloadMp3(url);
   setWorking(false);
   if (res.ok) {
     ui.url.value = '';
+    onLinkChanged();
     ui.url.focus();
   }
 }
 
-// ---------- Evenimente ----------
 ui.form.addEventListener('submit', (e) => {
   e.preventDefault();
-  startMp3();
+  startDownload();
 });
-ui.mp3.addEventListener('click', startMp3);
-ui.url.addEventListener('input', () => note(''));
-ui.paste.addEventListener('click', async () => {
-  const text = (await api.readClipboard()).trim();
-  if (!text) return note('Nu ai nimic copiat. Copiază linkul din YouTube și apasă din nou.', true);
-  ui.url.value = text;
-  if (YT_RE.test(text)) note('Link YouTube lipit. Alege formatul.');
-  else note('Textul copiat nu pare să fie un link YouTube.', true);
-});
-ui.openFolder.addEventListener('click', () => api.openFolder('audio'));
-ui.dest.addEventListener('click', () => api.openFolder('audio'));
+ui.openFolder.addEventListener('click', () => api.openFolder(lastKind));
 ui.showFile.addEventListener('click', () => lastFile && api.showFile(lastFile));
 
 api.onEngine(showEngine);
 api.onJob(showJob);
 
+// ---------- Pornirea ----------
 (async () => {
   const s = await api.getState();
-  ui.destText.textContent = shortPath(s.settings.audioDir);
+  state.settings = s.settings;
+  state.platform = PLATFORMS[s.settings.platform] ? s.settings.platform : 'youtube';
+  showTheme(s.settings.theme);
+  ui.version.textContent = `GMN Sound Converter · versiunea ${s.appVersion}`;
+  renderPlatforms();
+  renderFormats();
   showEngine(s.engine);
   ui.url.focus();
 })();
@@ -162,29 +316,32 @@ api.onJob(showJob);
 // ---------- Stări demonstrative pentru capturile ghidului (doar în modul de capturi) ----------
 if (api.captureMode) {
   document.body.classList.add('capture');
-  const demo = {
-    meta: {
-      fileBase: 'jawed - Me at the zoo', channel: 'jawed', duration: 19,
-      thumbnail: 'https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg',
-    },
+  const meta = {
+    fileBase: 'jawed - Me at the zoo', channel: 'jawed', duration: 19,
+    thumbnail: 'https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg',
   };
-  window.gmnDemo = (state) => {
-    showEngine({ state: 'ready', version: '2026.12.12' });
+  window.gmnDemo = (name, theme) => {
+    showTheme(theme);
+    showEngine({ state: 'ready' });
     ui.job.hidden = true;
-    note('');
     ui.url.value = '';
+    state.settings.folderChosen = false;
+    selectPlatform(name === 'tiktok' || name === 'instagram' ? name : 'youtube', false);
+    onLinkChanged();
     ui.url.blur();
-    if (state === 'gol') return;
+    setWorking(false);
+    if (name === 'gol' || name === 'tiktok' || name === 'instagram') return;
     ui.url.value = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
-    if (state === 'link') return note('Link YouTube lipit. Alege formatul.');
+    onLinkChanged();
+    if (name === 'link') return;
     showJob({ stage: 'info' });
-    showJob({ stage: 'meta', meta: demo.meta });
-    if (state === 'descarcare') {
+    showJob({ stage: 'meta', meta });
+    if (name === 'descarcare') {
       setWorking(true);
       return showJob({ stage: 'download', percent: 0.62, speed: 3.4 * 1048576, eta: 4 });
     }
-    setWorking(false);
     ui.url.value = '';
+    onLinkChanged();
     showJob({ stage: 'done', file: '' });
   };
 }

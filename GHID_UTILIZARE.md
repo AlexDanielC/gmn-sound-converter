@@ -1,53 +1,79 @@
-# Ghid de utilizare – GMNSound YT Converter
+# Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.1.1 · capturile se refac automat la fiecare versiune*
+*Versiunea 0.2.0 · capturile se refac automat la fiecare versiune*
 
 ## 1. Instalarea (o singură dată)
-1. Descarcă fișierul **`GMNSound-YT-Converter-Setup-0.1.1.exe`** din linkul primit.
+1. Deschide linkul primit: **https://github.com/AlexDanielC/youtube-converter-gmnsound/releases/latest**
+   și descarcă fișierul **`GMNSound-YT-Converter-Setup-….exe`** din secțiunea *Assets*.
 2. Deschide-l cu dublu clic. Instalarea durează câteva secunde, nu cere parolă de administrator și pornește aplicația la final.
 3. Pe Desktop apare scurtătura **GMNSound YT Converter**.
 
 > **„Windows a protejat computerul”?** Mesajul apare pentru că aplicația e nouă și nu are încă semnătură digitală
 > (o semnătură costă anual). Apasă **„Mai multe informații” → „Rulează oricum”**. Mesajul apare doar la instalare.
 
-La prima pornire, aplicația își descarcă singură motorul (câteva secunde, cu progres afișat jos, în dreapta).
+La prima pornire, aplicația instalează singură componenta de descărcare. Durează câteva secunde, iar progresul apare jos, în dreapta.
 
-## 2. Descărcarea unei piese în MP3
+## 2. Fereastra pe scurt
 ![Fereastra aplicației](docs/capturi/gol.png)
 
+De sus în jos:
+- **Comutatorul de temă** (sus, în dreapta): ☀ temă deschisă, ☾ temă întunecată. Alegerea e ținută minte.
+- **Platforma**: YouTube, TikTok sau Instagram. Nu trebuie s-o alegi tu: când lipești un link, fila potrivită se selectează singură.
+- **Câmpul pentru link**, cu butonul **Lipește**.
+- **Ce vrei să descarci?**: formatul (de exemplu Audio MP3). Îl alegi o dată și aplicația îl ține minte.
+- **Salvează în**: folderul în care ajung fișierele, cu butonul **Schimbă folderul**.
+
+## 3. Descărcarea unei piese în MP3 (YouTube)
 1. În YouTube, copiază linkul clipului (din bara browserului sau din **Distribuie → Copiază linkul**).
 2. În aplicație, apasă **Lipește**. Poți și să dai clic în câmp și să apeși `Ctrl+V`.
+   În locul butonului „Lipește” apare **săgeata**:
 
    ![Link lipit](docs/capturi/link.png)
 
-3. Apasă **MP3** (sau tasta **Enter**). Pe card vezi coperta, titlul și progresul:
+3. Apasă **săgeata** (sau tasta **Enter**). Pe card vezi coperta, titlul și progresul:
 
    ![Descărcare în curs](docs/capturi/descarcare.png)
 
-4. Gata! Fișierul e în **`Desktop\GMNSound YT Converter\Audio`**, cu numele `Artist - Titlu.mp3`, copertă și titlu.
-   Apasă **Arată fișierul** sau **Deschide folderul**.
+4. Gata! Fișierul are numele `Artist - Titlu.mp3`, cu copertă și titlu. Apasă **Arată fișierul** sau **Deschide folderul**.
 
    ![Descărcare terminată](docs/capturi/gata.png)
 
 **Bine de știut**
 - Dacă linkul e dintr-un playlist, se descarcă doar clipul respectiv.
 - Dacă piesa e deja în folder, aplicația nu o mai descarcă și îți spune asta.
-- Folderul de salvare se deschide oricând din colțul din stânga jos.
-- Punctul verde din dreapta jos înseamnă că motorul e la zi. Aplicația îl actualizează singură la fiecare pornire.
 
-## 3. Despre calitate
+## 4. Unde se salvează fișierele
+- Implicit, pe Desktop, în folderul **GMNSound YT Converter**, cu câte un subfolder pentru fiecare tip: **Audio** (muzică), **Video** (clipuri) și **Poze**.
+- Secțiunea **Salvează în** arată mereu folderul pentru formatul ales.
+  - **Clic pe cale**: se deschide folderul.
+  - **Schimbă folderul**: alegi alt loc. Alegerea e ținută minte.
+
+## 5. Tema deschisă
+![Tema deschisă](docs/capturi/gol-light.png)
+
+## 6. TikTok și Instagram (în curând)
+Filele există deja, ca să vezi ce vor putea descărca, dar sunt marcate **indisponibil momentan**:
+- **TikTok**: video fără watermark, pozele din postările cu imagini, doar sunetul.
+- **Instagram**: video și reels, poze și carusele, story, doar sunetul.
+
+![TikTok – în curând](docs/capturi/tiktok.png)
+
+## 7. Despre calitate
 - **MP3 320 kbps** e cea mai mare calitate a formatului MP3 și merge pe orice dispozitiv.
 - YouTube păstrează sunetul la aproximativ 160 kbps (Opus) sau 256 kbps (AAC). Un MP3 320 nu poate suna mai bine decât sursa.
-  Pentru sunetul exact al sursei, fără nicio pierdere, va exista formatul **Original** (în curând).
+  Pentru sunetul exact al sursei va exista formatul **Audio original** (în curând).
 
-## 4. Când ceva nu merge
+## 8. Când ceva nu merge
 | Mesaj | Ce faci |
 |---|---|
-| „Linkul nu pare să fie un clip YouTube.” | Copiază din nou linkul clipului (trebuie să conțină `youtube.com` sau `youtu.be`). |
+| „Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.” | Copiază din nou linkul (din bara browserului sau din „Distribuie”). |
 | „Clipul este privat / nu este disponibil.” | Clipul nu poate fi descărcat de nimeni. |
 | „Nu există conexiune la internet…” | Verifică internetul și încearcă din nou. |
 | „YouTube cere confirmarea că nu ești robot.” | Așteaptă câteva minute și încearcă din nou. |
-| Punct roșu jos, în dreapta | Motorul nu s-a putut instala (de obicei din lipsă de internet). Repornește aplicația. |
+| Jos, în dreapta: „Componenta de descărcare nu s-a putut pregăti” | De obicei lipsește internetul. Verifică-l și repornește aplicația. |
 
-## 5. Notă legală
+**Ce e „componenta de descărcare”?** E programul care preia efectiv clipurile (yt-dlp). YouTube își schimbă des site-ul,
+iar componenta trebuie ținută la zi ca descărcarea să meargă în continuare. Aplicația o actualizează singură la fiecare pornire, fără să faci nimic.
+
+## 9. Notă legală
 Descarcă doar conținut propriu, conținut liber de drepturi sau conținut pentru care ai permisiunea autorului.

@@ -9,7 +9,8 @@ const electron = require('electron');
 
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'docs', 'capturi');
-const states = ['gol', 'link', 'descarcare', 'gata'];
+const states = ['gol', 'link', 'descarcare', 'gata', 'tiktok', 'instagram', 'gol@light', 'gata@light', 'instagram@light'];
+const fileOf = (s) => (s.includes('@') ? s.replace('@', '-') : s) + '.png';
 
 const r = spawnSync(electron, [root], {
   stdio: 'inherit',
@@ -19,6 +20,6 @@ if (r.status !== 0) process.exit(r.status || 1);
 
 for (const extra of process.argv.slice(2)) {
   fs.mkdirSync(extra, { recursive: true });
-  for (const s of states) fs.copyFileSync(path.join(out, `${s}.png`), path.join(extra, `${s}.png`));
+  for (const s of states) fs.copyFileSync(path.join(out, fileOf(s)), path.join(extra, fileOf(s)));
   console.log('copiate în', extra);
 }
