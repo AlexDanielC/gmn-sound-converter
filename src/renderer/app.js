@@ -19,8 +19,8 @@ const PLATFORMS = {
     placeholder: 'Lipește aici linkul clipului de pe YouTube',
     formats: [
       { id: 'mp3', kind: 'audio', name: 'Audio MP3', sub: '320 kbps, cu copertă și titlu', ready: true },
-      { id: 'mp4', kind: 'video', name: 'Video MP4', sub: 'la cea mai bună calitate disponibilă' },
-      { id: 'original', kind: 'audio', name: 'Audio original', sub: 'exact sunetul de pe YouTube, fără conversie' },
+      { id: 'mp4', kind: 'video', name: 'Video MP4', sub: 'merge pe orice telefon, TV sau calculator', ready: true, quality: true },
+      { id: 'original', kind: 'audio', name: 'Audio original', sub: 'M4A, sunetul de pe YouTube fără conversie', ready: true },
     ],
   },
   instagram: {
@@ -45,6 +45,8 @@ const PLATFORMS = {
     ],
   },
 };
+// Calitatea video: „Maximă” = cea mai bună calitate care merge peste tot (pe YouTube, de obicei 1080p).
+const QUALITIES = [['max', 'Maximă'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['360', '360p']];
 const KIND_LABEL = { audio: 'Salvează muzica în', video: 'Salvează clipurile în', photo: 'Salvează pozele în' };
 
 const ui = {
@@ -52,13 +54,15 @@ const ui = {
   formats: $('formats'), unavailable: $('unavailable'), unavailableText: $('unavailableText'),
   destLabel: $('destLabel'), destPath: $('destPath'), changeFolder: $('changeFolder'), destHint: $('destHint'),
   job: $('job'), thumb: $('jobThumb'), title: $('jobTitle'), meta: $('jobMeta'), bar: $('jobBar'),
-  status: $('jobStatus'), actions: $('jobActions'), showFile: $('showFile'), openFolder: $('openFolder'),
+  status: $('jobStatus'), actions: $('jobActions'), play: $('play'), showFile: $('showFile'), openFolder: $('openFolder'),
+  quality: $('quality'), qualityChips: $('qualityChips'),
   version: $('version'), engine: $('engine'), engineText: $('engineText'),
 };
 
 let state = { settings: null, platform: 'youtube' };
 let lastFile = null;
 let lastKind = 'audio';
+let jobFormat = 'mp3';
 let working = false;
 
 // ---------- Formatări ----------
@@ -68,6 +72,7 @@ const fmtDuration = (s) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
 };
 const fmtSpeed = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB/s` : `${Math.round(b / 1024)} KB/s`);
+const fmtSize = (b) => (b >= 1e9 ? `~${(b / 1e9).toFixed(1).replace('.', ',')} GB` : `~${Math.max(1, Math.round(b / 1e6))} MB`);
 const fmtEta = (s) => (s >= 60 ? `~${Math.ceil(s / 60)} min` : `~${Math.max(1, Math.round(s))} s`);
 const shortPath = (p) => p.split(/[\\/]/).filter(Boolean).slice(-3).join('  ›  ');
 
@@ -120,11 +125,33 @@ function renderFormats() {
     b.addEventListener('click', () => selectFormat(f.id));
     ui.formats.appendChild(b);
   }
+  renderQuality();
   ui.unavailable.hidden = p.ready;
   ui.unavailableText.textContent =
     `${p.name} este indisponibil momentan – vine într-o versiune următoare.`;
   ui.url.placeholder = p.placeholder;
   renderDest();
+}
+
+function renderQuality() {
+  const show = platform().ready && !!currentFormat().quality;
+  ui.quality.hidden = !show;
+  if (!show) return;
+  ui.qualityChips.innerHTML = '';
+  for (const [id, label] of QUALITIES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (id === (state.settings.quality || 'max') ? ' on' : '');
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', b.classList.contains('on'));
+    b.textContent = label;
+    b.addEventListener('click', async () => {
+      state.settings.quality = id;
+      renderQuality();
+      state.settings = await api.setPref('quality', id);
+    });
+    ui.qualityChips.appendChild(b);
+  }
 }
 
 function renderDest() {
@@ -228,28 +255,43 @@ function showJob(m) {
       ui.status.textContent = 'Un moment…';
       ui.actions.hidden = true;
       break;
-    case 'meta':
+    case 'meta': {
+      const c = m.choice || {};
+      let what = 'MP3 320 kbps';
+      if (m.format === 'mp4') what = 'MP4' + (c.height ? ` · ${c.height}p` : '') + (c.fps > 30 ? ` · ${c.fps} fps` : '');
+      if (m.format === 'original') what = 'M4A' + (c.abr ? ` · ${c.abr} kbps` : '');
       ui.title.textContent = m.meta.fileBase;
-      ui.meta.textContent = `${m.meta.channel} · ${fmtDuration(m.meta.duration)} · MP3 320 kbps`;
+      ui.meta.textContent = `${m.meta.channel} · ${fmtDuration(m.meta.duration)} · ${what}` + (c.size ? ` · ${fmtSize(c.size)}` : '');
+      jobFormat = m.format;
       if (m.meta.thumbnail) ui.thumb.src = m.meta.thumbnail;
       ui.status.textContent = 'Începe descărcarea…';
       break;
+    }
     case 'download':
       ui.bar.parentElement.classList.remove('indeterminate');
       ui.bar.style.width = `${Math.round(m.percent * 100)}%`;
-      ui.status.textContent = `Se descarcă… ${Math.round(m.percent * 100)}%` +
+      ui.status.textContent = `${jobFormat === 'mp4' ? (m.part === 'video' ? 'Se descarcă imaginea' : 'Se descarcă sunetul') : 'Se descarcă'}… ${Math.round(m.percent * 100)}%` +
         (m.speed ? ` · ${fmtSpeed(m.speed)}` : '') + (m.eta ? ` · ${fmtEta(m.eta)}` : '');
       break;
     case 'convert':
+    case 'merge':
+    case 'recode':
+    case 'finish':
       ui.bar.parentElement.classList.add('indeterminate');
-      ui.status.textContent = 'Se convertește în MP3 320 kbps și se adaugă coperta…';
+      ui.status.textContent = {
+        convert: jobFormat === 'original' ? 'Se salvează ca M4A și se adaugă coperta…' : 'Se convertește în MP3 320 kbps și se adaugă coperta…',
+        merge: 'Se îmbină imaginea cu sunetul…',
+        recode: 'Se convertește într-un format compatibil peste tot (poate dura câteva minute)…',
+        finish: 'Se adaugă coperta și titlul…',
+      }[m.stage];
       break;
     case 'done':
       lastFile = m.file;
       j.className = 'job done';
       ui.bar.parentElement.classList.remove('indeterminate');
       ui.bar.style.width = '100%';
-      ui.status.textContent = m.existed ? '✓ Piesa era deja în folder' : '✓ Gata, fișierul e salvat';
+      lastKind = m.folder || lastKind;
+      ui.status.textContent = m.existed ? '✓ Fișierul era deja în folder' : '✓ Gata, fișierul e salvat';
       ui.actions.hidden = false;
       state.settings.folderChosen = true;
       renderDest();
@@ -277,11 +319,11 @@ async function startDownload() {
   if (!found) return note('Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.', true);
   if (!PLATFORMS[found].ready) return note(`Descărcarea de pe ${PLATFORMS[found].name} nu este disponibilă momentan.`, true);
   const f = currentFormat();
-  if (!f.ready) return note(`„${f.name}” vine în curând. Deocamdată poți descărca „Audio MP3”.`, true);
+  if (!f.ready) return note(`„${f.name}” vine în curând.`, true);
   note('');
   setWorking(true);
   lastKind = f.kind;
-  const res = await api.downloadMp3(url);
+  const res = await api.download(url, f.id);
   setWorking(false);
   if (res.ok) {
     ui.url.value = '';
@@ -296,6 +338,11 @@ ui.form.addEventListener('submit', (e) => {
 });
 ui.openFolder.addEventListener('click', () => api.openFolder(lastKind));
 ui.showFile.addEventListener('click', () => lastFile && api.showFile(lastFile));
+ui.play.addEventListener('click', async () => {
+  if (!lastFile) return;
+  const err = await api.playFile(lastFile);
+  if (err) note(err, true);
+});
 
 api.onEngine(showEngine);
 api.onJob(showJob);
@@ -327,6 +374,9 @@ if (api.captureMode) {
     ui.url.value = '';
     state.settings.folderChosen = false;
     selectPlatform(name === 'tiktok' || name === 'instagram' ? name : 'youtube', false);
+    state.settings.formats.youtube = name === 'video' ? 'mp4' : 'mp3';
+    state.settings.quality = 'max';
+    renderFormats();
     onLinkChanged();
     ui.url.blur();
     setWorking(false);
@@ -335,7 +385,13 @@ if (api.captureMode) {
     onLinkChanged();
     if (name === 'link') return;
     showJob({ stage: 'info' });
-    showJob({ stage: 'meta', meta });
+    if (name === 'video') {
+      showJob({ stage: 'meta', meta: { ...meta, fileBase: 'Blender - Big Buck Bunny', channel: 'Blender', duration: 635, thumbnail: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg' }, format: 'mp4', choice: { height: 1080, fps: 60, size: 292e6 } });
+      ui.url.value = '';
+      onLinkChanged();
+      return showJob({ stage: 'done', file: '', folder: 'video' });
+    }
+    showJob({ stage: 'meta', meta, format: 'mp3', choice: {} });
     if (name === 'descarcare') {
       setWorking(true);
       return showJob({ stage: 'download', percent: 0.62, speed: 3.4 * 1048576, eta: 4 });

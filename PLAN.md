@@ -11,7 +11,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 |---|---|
 | Platformă | **Aplicație desktop Windows**, instalată local, cu scurtătură pe Desktop. Fără server. |
 | Depozit GitHub | **Public**: `AlexDanielC/gmn-sound-converter` |
-| Formate | **MP4** la rezoluția maximă disponibilă · **MP3 320 kbps** · **Original** (M4A/Opus, exact sursa, fără reconversie) |
+| Formate | **MP4 compatibil peste tot** (H.264 + AAC stereo; implicit calitatea maximă compatibilă, de obicei 1080p; alegere 1080p/720p/480p/360p) · **MP3 320 kbps** · **Audio original M4A** (fără conversie). Fără formate „de cinema” (AV1/VP9, 4K) – decis 14.12.2026 |
 | Limbă | **Română** |
 | Identitate vizuală | `Desktop\GMN-Sound-Brand-Kit` (logo-primary white/black, culori Ink #0B0B0D / White / Graphite #6E6E73 / Fog #F2F2F3, font Jost) |
 | Culoare de accent | **Ambră caldă `#E3A93B`** pe fond Ink – aleasă de Claude, se poate schimba oricând |
@@ -48,7 +48,7 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | v0.1.1 ✅ | yt-dlp se actualizează la fiecare pornire; prima versiune publicată (GitHub Releases) |
 | v0.2.1 ✅ | Numele nou **GMN Sound Converter**; setările, componenta de descărcare și folderul de pe Desktop se mută automat |
 | v0.2.0 ✅ | **Interfața nouă**: temă întunecată/deschisă (logo-ul se schimbă), logo mare în centru, file YouTube / TikTok / Instagram (ultimele două „indisponibil momentan”), formate alese o dată și ținute minte, „Lipește” → săgeata „Descarcă”, secțiunea „Salvează în” cu „Schimbă folderul”, versiunea vizibilă |
-| v0.3.0 | YouTube: **MP4** la rezoluția maximă + **Audio original** |
+| v0.3.0 ✅ | YouTube: **Video MP4** mereu compatibil (H.264 + AAC stereo; Maximă/1080p/720p/480p/360p) + **Audio original** M4A + butonul **„Redă”** |
 | v0.4.0 | **TikTok**: video fără watermark, poze (postări cu imagini), doar sunetul |
 | v0.5.0 | **Instagram**: video/reels, poze și carusele, story, doar sunetul (story și unele postări cer autentificare – de discutat) |
 | v0.6.0 | Coada de descărcări, anulare, istoric; detectarea linkului copiat; tragerea linkului în fereastră |

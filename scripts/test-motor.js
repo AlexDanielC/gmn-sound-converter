@@ -4,7 +4,10 @@
 
 const path = require('path');
 const os = require('os');
-const { Engine, describe } = require('../src/engine');
+const fs = require('fs');
+const assert = require('assert');
+const { spawnSync } = require('child_process');
+const { Engine, describe, planDownload } = require('../src/engine');
 
 // 1. Numele fișierelor
 const cases = [
@@ -15,34 +18,86 @@ const cases = [
   [{ title: 'Song (feat. X) | Album 2024', channel: 'Band - Topic' }, 'Band - Song (feat. X)'],
   [{ title: 'AC/DC - Back In Black (Official 4K Video)', channel: 'AC/DC' }, 'AC-DC - Back In Black'],
 ];
-let ok = true;
-for (const [info, expected] of cases) {
-  const got = describe(info).fileBase;
-  const pass = got === expected;
-  ok = ok && pass;
-  console.log(`${pass ? '✓' : '✗'} ${info.title}  →  ${got}${pass ? '' : `   (așteptat: ${expected})`}`);
+for (const [info, expected] of cases) assert.strictEqual(describe(info).fileBase, expected);
+console.log('✓ numele fișierelor');
+
+// 2. Alegerea formatelor (lista reală, prescurtată, de la „Big Buck Bunny 4K”)
+const F = (id, vcodec, acodec, height, fps, size, extra = {}) =>
+  ({ id, vcodec, acodec, height, fps, tbr: size / 10, abr: extra.abr || 0, size, lang: -1, hls: !!extra.hls, channels: extra.ch || 2 });
+const bbb = [
+  F('139', 'none', 'mp4a.40.5', 0, 0, 4e6, { abr: 48 }),
+  F('140-drc', 'none', 'mp4a.40.2', 0, 0, 10e6, { abr: 129 }),
+  F('140', 'none', 'mp4a.40.2', 0, 0, 10e6, { abr: 129 }),
+  F('251', 'none', 'opus', 0, 0, 10e6, { abr: 128 }),
+  F('258', 'none', 'mp4a.40.2', 0, 0, 30e6, { abr: 384, ch: 6 }),
+  F('134', 'avc1.4D401E', 'none', 360, 30, 20e6),
+  F('135', 'avc1.4D401F', 'none', 480, 30, 32e6),
+  F('311', 'avc1.4D4020', 'none', 720, 60, 0, { hls: true }),
+  F('298', 'avc1.4D4020', 'none', 720, 60, 160e6),
+  F('299', 'avc1.64002A', 'none', 1080, 60, 282e6),
+  F('303', 'vp9', 'none', 1080, 60, 261e6),
+  F('400', 'av01.0.12M.08', 'none', 1440, 60, 326e6),
+  F('315', 'vp9', 'none', 2160, 60, 1469e6),
+];
+let p = planDownload(bbb, 'mp4', { maxHeight: 0 });
+assert.deepStrictEqual([p.selector, p.height, p.convert], ['299+140', 1080, false], 'maxim = 1080p H.264, nu 4K VP9');
+assert.strictEqual(planDownload(bbb, 'mp4', { maxHeight: 720 }).selector, '298+140', '720p: fluxul https, nu HLS');
+assert.strictEqual(planDownload(bbb, 'mp4', { maxHeight: 480 }).selector, '135+140');
+assert.strictEqual(planDownload(bbb, 'mp4', { maxHeight: 240 }).selector, '134+140', 'sub minim → cel mai mic disponibil');
+assert.strictEqual(planDownload(bbb, 'm4a').selector, '140', 'M4A: AAC stereo, fără „drc” și fără 5.1');
+const noAvc = bbb.filter((f) => !f.vcodec.startsWith('avc1'));
+p = planDownload(noAvc, 'mp4', { maxHeight: 1080 });
+assert.deepStrictEqual([p.selector, p.recodeVideo, p.recodeAudio], ['303+140', true, false], 'fără H.264 → conversie');
+console.log('✓ alegerea formatelor (maxim, rezoluții, M4A, conversia când lipsește H.264)');
+
+// 3. Descărcări reale
+const ffmpeg = require('ffmpeg-static');
+function probe(file) {
+  const r = spawnSync(ffmpeg, ['-hide_banner', '-i', file], { encoding: 'utf8' });
+  const s = r.stderr;
+  return {
+    video: (s.match(/Video: (\w+)[^\n]*?(\d{3,4})x(\d{3,4})/) || []).slice(1).join(' '),
+    audio: (s.match(/Audio: (\w+)[^\n]*?(\d+) kb\/s/) || []).slice(1).join(' '),
+    cover: /attached pic/.test(s),
+    title: (s.match(/^\s+title\s+: (.+)$/m) || [])[1],
+  };
 }
 
-// 2. O descărcare reală
 (async () => {
   const url = process.argv[2] || 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
-  const outDir = process.argv[3] || path.join(os.tmpdir(), 'gmn-test-motor');
+  const outDir = process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), 'gmn-test-motor-'));
   const engine = new Engine({
     binDir: path.join(__dirname, '..', 'bin'),
-    ffmpegPath: require('ffmpeg-static'),
+    ffmpegPath: ffmpeg,
     jsRuntime: process.execPath,
   });
-  console.log('\nyt-dlp', await engine.ensure());
+  console.log('yt-dlp', await engine.ensure());
   const meta = await engine.info(url);
-  console.log('Info:', meta.fileBase, '|', meta.channel, '|', meta.duration + 's');
-  let last = -1;
-  const res = await engine.downloadMp3(meta, outDir, (p) => {
-    const pct = Math.round(p.percent * 100);
-    if (p.phase === 'convert') console.log('… conversie MP3');
-    else if (pct >= last + 25) { last = pct; console.log(`… ${pct}%`); }
-  });
-  console.log(res.existed ? 'Există deja:' : 'Gata:', res.file);
-  process.exit(ok ? 0 : 1);
+  console.log('clip:', meta.fileBase, '|', meta.duration + 's');
+
+  const runs = [
+    ['mp3', {}, meta],
+    ['m4a', {}, meta],
+    ['mp4', { maxHeight: 0 }, meta],
+    // conversia: ascundem fluxurile H.264, ca la clipurile care nu le au
+    ['mp4', { maxHeight: 0 }, { ...meta, fileBase: meta.fileBase + ' (conversie)', formats: meta.formats.filter((f) => !/^avc1/.test(f.vcodec)) }],
+  ];
+  for (const [kind, opts, m] of runs) {
+    const phases = new Set();
+    const res = await engine.download(m, kind, outDir, opts, (e) => phases.add(e.phase === 'download' ? `download:${e.part}` : e.phase));
+    const info = probe(res.file);
+    console.log(`✓ ${kind}${m !== meta ? ' (conversie)' : ''}: ${path.basename(res.file)} | video ${info.video || '-'} | audio ${info.audio} | copertă ${info.cover} | titlu „${info.title}” | etape ${[...phases].join(', ')}`);
+    assert.ok(fs.existsSync(res.file));
+    assert.ok(info.cover, 'coperta lipsește');
+    assert.ok(phases.has(kind === 'mp3' ? 'convert' : kind === 'm4a' ? 'finish' : m !== meta ? 'recode' : 'merge'), 'etapa de după descărcare lipsește');
+    if (kind === 'mp3') assert.match(info.audio, /^mp3 320/);
+    if (kind === 'm4a') assert.match(info.audio, /^aac/);
+    if (kind === 'mp4') {
+      assert.match(info.video, /^h264/);
+      assert.match(info.audio, /^aac/);
+    }
+  }
+  console.log('Fișierele de test:', outDir);
 })().catch((e) => {
   console.error('EROARE:', e.message);
   process.exit(1);

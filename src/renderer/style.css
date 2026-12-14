@@ -296,6 +296,24 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   white-space: nowrap;
 }
 
+/* Calitatea video */
+.quality { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
+.q-label { font-size: 13.5px; color: var(--muted); }
+.chips { display: flex; gap: 6px; }
+.chip {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 99px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  font-size: 13.5px;
+  color: var(--text-2);
+  transition: background .2s, border-color .2s, color .2s;
+}
+.chip:hover { border-color: var(--faint); }
+.chip.on { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); font-weight: 500; }
+.q-note { font-size: 12.5px; color: var(--faint); }
+
 /* Folderul */
 .dest {
   display: flex;
@@ -374,6 +392,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .job.error .job-status { color: var(--err); white-space: normal; }
 .job-actions { display: flex; gap: 8px; flex: none; }
 .job-actions .ghost { height: 30px; padding: 0 12px; font-size: 13px; }
+.job-actions .play { display: flex; align-items: center; gap: 6px; background: var(--amber); border-color: var(--amber); color: var(--amber-ink); font-weight: 500; }
+.job-actions .play:hover { background: var(--amber-hi); color: var(--amber-ink); }
+.job-actions .play svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
 
 /* ---------- Subsolul ---------- */
 .footer {

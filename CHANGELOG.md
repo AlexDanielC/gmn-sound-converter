@@ -1,7 +1,15 @@
 # Istoricul versiunilor
 
-## v0.3.0 – în lucru
-- Ordinea filelor: **YouTube · Instagram · TikTok** (YouTube rămâne prioritar).
+## v0.3.0 – 14.12.2026 · Video MP4, Audio original, „Redă”
+- **Video MP4 de pe YouTube**, mereu **compatibil peste tot**: H.264 + sunet AAC stereo, merge pe orice telefon, TV sau calculator și în orice program de editare.
+  - **Calitatea video** se alege din butoanele **Maximă · 1080p · 720p · 480p · 360p**. Implicit e „Maximă”, adică cea mai bună calitate compatibilă, de obicei 1080p. Alegerea e ținută minte.
+  - Clipurile care pe YouTube nu au variantă compatibilă (rar) sunt convertite automat.
+  - Coperta și titlul sunt scrise în fișier. Fișierele ajung în folderul **Video**.
+- **Audio original**: sunetul de pe YouTube salvat ca **M4A**, fără conversie, cu copertă și titlu.
+- Pe cardul descărcării apar calitatea (de exemplu „1080p · 60 fps”) și **mărimea estimată**. Progresul arată pe rând: imaginea, sunetul, îmbinarea.
+- **Butonul „Redă”** deschide fișierul descărcat în playerul tău.
+- Ordinea filelor: **YouTube · Instagram · TikTok**.
+- Fișierele nu mai conțin o pistă separată de capitole, care încurca unele televizoare și programe.
 
 ## v0.2.2 – 14.12.2026
 - Sus, în stânga, revine logo-ul GMN Sound cu eticheta **„Converter”**. Își schimbă și el culoarea după temă.

@@ -5,7 +5,7 @@ const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, nativeTheme } = r
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { Engine, isYouTubeUrl } = require('./engine');
+const { Engine, isYouTubeUrl, planDownload } = require('./engine');
 const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrare');
 
 const CAPTURE_DIR = process.env.GMN_CAPTURE || '';
@@ -27,6 +27,14 @@ const THEMES = {
 // ---------- Setări (ținute minte între porniri) ----------
 // Tipurile de fișiere și folderele lor implicite.
 const KINDS = { audio: 'Audio', video: 'Video', photo: 'Poze' };
+// Formatele YouTube: ce produce motorul și în ce folder ajunge.
+const FORMATS = {
+  mp3: { kind: 'mp3', folder: 'audio' },
+  original: { kind: 'm4a', folder: 'audio' },
+  mp4: { kind: 'mp4', folder: 'video' },
+};
+// Calitatea video (înălțimea maximă); „max” = cea mai bună calitate compatibilă.
+const QUALITIES = { max: 0, 1080: 1080, 720: 720, 480: 480, 360: 360 };
 
 const settingsFile = () => path.join(app.getPath('userData'), 'setari.json');
 function defaultSettings(name = NEW_NAME) {
@@ -37,6 +45,7 @@ function defaultSettings(name = NEW_NAME) {
     theme: nativeTheme.shouldUseDarkColors ? 'dark' : 'light',
     platform: 'youtube',
     formats: { youtube: 'mp3', tiktok: 'video', instagram: 'video' },
+    quality: 'max',
   };
 }
 let settings;
@@ -115,7 +124,9 @@ function startEngine() {
 
 // ---------- Descărcarea ----------
 let busy = false;
-async function downloadMp3(url, send) {
+async function downloadItem(url, format, send) {
+  const fmt = FORMATS[format];
+  if (!fmt) throw new Error('Formatul ales nu este disponibil încă.');
   if (!isYouTubeUrl(url)) throw new Error('Linkul nu pare să fie un clip YouTube.');
   if (busy) throw new Error('O descărcare este deja în curs. Așteaptă să se termine.');
   busy = true;
@@ -130,13 +141,16 @@ async function downloadMp3(url, send) {
       }
     }
     const meta = await engine.info(url);
-    send({ stage: 'meta', meta });
-    const res = await engine.downloadMp3(meta, settings.folders.audio, (p) => send({ stage: p.phase, ...p }));
+    const opts = { maxHeight: QUALITIES[settings.quality] || 0 };
+    const plan = planDownload(meta.formats, fmt.kind, opts);
+    const { formats, ...shown } = meta; // lista formatelor rămâne aici
+    send({ stage: 'meta', meta: shown, format, choice: { height: plan.height, fps: plan.fps, size: plan.size, abr: plan.abr, convert: !!plan.convert } });
+    const res = await engine.download(meta, fmt.kind, settings.folders[fmt.folder], opts, (p) => send({ stage: p.phase, ...p }));
     if (!settings.folderChosen) {
       settings.folderChosen = true; // a văzut unde ajung fișierele; indicația nu mai e necesară
       saveSettings();
     }
-    send({ stage: 'done', ...res });
+    send({ stage: 'done', folder: fmt.folder, ...res });
     return res;
   } finally {
     busy = false;
@@ -155,7 +169,7 @@ function createWindow() {
   const t = THEMES[settings.theme] || THEMES.dark;
   win = new BrowserWindow({
     width: 980,
-    height: 760,
+    height: 820,
     minWidth: 780,
     minHeight: 620,
     show: false,
@@ -223,6 +237,7 @@ const publicSettings = () => ({
   theme: settings.theme,
   platform: settings.platform,
   formats: settings.formats,
+  quality: settings.quality,
 });
 
 ipcMain.handle('state', () => ({
@@ -230,10 +245,10 @@ ipcMain.handle('state', () => ({
   settings: publicSettings(),
   engine: engineStatus,
 }));
-ipcMain.handle('download-mp3', async (e, url) => {
+ipcMain.handle('download', async (e, url, format) => {
   const send = (msg) => !e.sender.isDestroyed() && e.sender.send('job', msg);
   try {
-    return { ok: true, ...(await downloadMp3(String(url || '').trim(), send)) };
+    return { ok: true, ...(await downloadItem(String(url || '').trim(), String(format), send)) };
   } catch (err) {
     const message = err.message || 'A apărut o eroare.';
     send({ stage: 'error', message });
@@ -247,6 +262,8 @@ ipcMain.handle('set-pref', (e, key, value) => {
     applyTheme();
   } else if (key === 'platform' && ['youtube', 'tiktok', 'instagram'].includes(value)) {
     settings.platform = value;
+  } else if (key === 'quality' && QUALITIES[value] !== undefined) {
+    settings.quality = String(value);
   } else if (key === 'format' && value && settings.formats[value.platform] !== undefined) {
     settings.formats[value.platform] = String(value.format);
   } else return publicSettings();
@@ -273,20 +290,29 @@ ipcMain.handle('open-folder', (e, kind) => {
   fs.mkdirSync(dir, { recursive: true });
   return shell.openPath(dir);
 });
-ipcMain.handle('show-file', (e, file) => {
-  // Doar fișiere din folderele aplicației.
+// Doar fișiere din folderele aplicației.
+const ownFile = (file) => {
   const f = path.resolve(String(file));
-  if (Object.values(settings.folders).some((d) => f.startsWith(path.resolve(d) + path.sep))) {
-    shell.showItemInFolder(f);
-  }
+  return Object.values(settings.folders).some((d) => f.startsWith(path.resolve(d) + path.sep)) && fs.existsSync(f) ? f : null;
+};
+ipcMain.handle('show-file', (e, file) => {
+  const f = ownFile(file);
+  if (f) shell.showItemInFolder(f);
+});
+ipcMain.handle('play-file', (e, file) => {
+  const f = ownFile(file);
+  return f ? shell.openPath(f) : 'Fișierul nu mai există.';
 });
 ipcMain.handle('read-clipboard', () => clipboard.readText());
 
-// Autotest (GMN_SELFTEST=<link> GMN_SELFTEST_DIR=<folder>): pornește motorul, descarcă un MP3, iese.
+// Autotest (GMN_SELFTEST=<link> GMN_SELFTEST_DIR=<folder> [GMN_SELFTEST_FORMAT=mp3|original|mp4]
+// [GMN_SELFTEST_QUALITY=max|1080|720|480|360]): pornește motorul, descarcă, iese.
 async function selfTest() {
-  settings.folders.audio = process.env.GMN_SELFTEST_DIR || settings.folders.audio;
+  const dir = process.env.GMN_SELFTEST_DIR;
+  if (dir) settings.folders = { audio: dir, video: dir, photo: dir };
+  if (process.env.GMN_SELFTEST_QUALITY) settings.quality = process.env.GMN_SELFTEST_QUALITY;
   startEngine();
-  const res = await downloadMp3(SELFTEST, (m) => {
+  const res = await downloadItem(SELFTEST, process.env.GMN_SELFTEST_FORMAT || 'mp3', (m) => {
     if (m.stage !== 'download') console.log('job:', JSON.stringify(m));
   });
   console.log('motor:', JSON.stringify(engineStatus));

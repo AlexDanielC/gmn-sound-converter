@@ -53,6 +53,11 @@
         <span id="unavailableText"></span>
       </div>
       <div class="formats" id="formats" role="radiogroup" aria-label="Format"></div>
+      <div class="quality" id="quality" hidden>
+        <span class="q-label">Calitatea video</span>
+        <div class="chips" id="qualityChips" role="radiogroup" aria-label="Calitatea video"></div>
+        <span class="q-note">Maximă = cea mai bună calitate care merge peste tot (de obicei 1080p)</span>
+      </div>
     </section>
 
     <section class="block">
@@ -74,6 +79,9 @@
         <div class="job-foot">
           <span class="job-status" id="jobStatus"></span>
           <span class="job-actions" id="jobActions" hidden>
+            <button type="button" class="ghost play" id="play">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Redă
+            </button>
             <button type="button" class="ghost" id="showFile">Arată fișierul</button>
             <button type="button" class="ghost" id="openFolder">Deschide folderul</button>
           </span>

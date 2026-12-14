@@ -9,7 +9,7 @@ const electron = require('electron');
 
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'docs', 'capturi');
-const states = ['gol', 'link', 'descarcare', 'gata', 'tiktok', 'instagram', 'gol@light', 'gata@light', 'instagram@light'];
+const states = ['gol', 'link', 'descarcare', 'gata', 'video', 'tiktok', 'instagram', 'gol@light', 'gata@light', 'instagram@light'];
 const fileOf = (s) => (s.includes('@') ? s.replace('@', '-') : s) + '.png';
 
 const r = spawnSync(electron, [root], {

@@ -100,6 +100,69 @@ function downloadFile(url, dest, onProgress, redirects = 0) {
   });
 }
 
+// ---------- Alegerea formatelor ----------
+// Regula casei: compatibil peste tot. Video = H.264 (avc1) + AAC în MP4; audio original = M4A (AAC).
+const isAvc = (f) => /^avc1/.test(f.vcodec);
+const isAac = (f) => /^mp4a/.test(f.acodec);
+const videoOnly = (f) => f.vcodec !== 'none' && f.acodec === 'none' && f.height > 0;
+const audioOnly = (f) => f.vcodec === 'none' && f.acodec !== 'none';
+const byBest = (a, b) => (a.hls - b.hls) || (b.height - a.height) || (b.fps - a.fps) || (b.tbr - a.tbr);
+
+/** Cel mai bun sunet: limba originală, stereo (5.1 nu merge peste tot), fără variantele „drc” (volum comprimat). */
+function pickAudio(formats, aacOnly) {
+  return formats
+    .filter((f) => audioOnly(f) && !/drc/i.test(f.id) && (!aacOnly || isAac(f)))
+    .sort((a, b) => (a.hls - b.hls) || (b.lang - a.lang) || ((a.channels > 2) - (b.channels > 2)) || ((b.abr || b.tbr) - (a.abr || a.tbr)))[0] || null;
+}
+
+/** Cel mai bun video până la maxHeight (0 = oricât); dacă nu există nimic sub limită, cel mai mic disponibil. */
+function pickVideo(pool, maxHeight) {
+  if (!pool.length) return null;
+  const under = maxHeight ? pool.filter((f) => f.height <= maxHeight) : pool;
+  const lowest = Math.min(...pool.map((f) => f.height));
+  return (under.length ? under : pool.filter((f) => f.height === lowest)).sort(byBest)[0];
+}
+
+/**
+ * Ce fluxuri se descarcă și ce se întâmplă după.
+ * @returns {{selector, parts: {id, role, size}[], convert, recodeVideo, recodeAudio, after, height, fps, size, abr}}
+ */
+function planDownload(formats, kind, { maxHeight = 0 } = {}) {
+  if (kind === 'mp3') {
+    const a = pickAudio(formats, false);
+    return { selector: a ? a.id : 'bestaudio/best', parts: a ? [{ id: a.id, role: 'audio', size: a.size }] : [], after: 'convert', size: a?.size || 0 };
+  }
+  if (kind === 'm4a') {
+    const a = pickAudio(formats, true);
+    if (a) return { selector: a.id, parts: [{ id: a.id, role: 'audio', size: a.size }], convert: false, after: 'finish', size: a.size, abr: Math.round(a.abr) };
+    return { selector: 'bestaudio/best', parts: [], convert: true, after: 'convert', size: 0, abr: 256 };
+  }
+  // mp4
+  let v = pickVideo(formats.filter((f) => videoOnly(f) && isAvc(f)), maxHeight);
+  const recodeVideo = !v;
+  if (!v) v = pickVideo(formats.filter(videoOnly), maxHeight);
+  let a = pickAudio(formats, true);
+  const recodeAudio = !a;
+  if (!a) a = pickAudio(formats, false);
+  if (!v) {
+    // fără fluxuri separate: cel mai bun fișier complet, convertit
+    return { selector: 'best', parts: [], convert: true, recodeVideo: true, recodeAudio: true, after: 'recode', height: 0, fps: 0, size: 0 };
+  }
+  const parts = [{ id: v.id, role: 'video', size: v.size }];
+  if (a) parts.push({ id: a.id, role: 'audio', size: a.size });
+  return {
+    selector: a ? `${v.id}+${a.id}` : v.id,
+    parts,
+    convert: recodeVideo || recodeAudio,
+    recodeVideo,
+    recodeAudio,
+    after: recodeVideo ? 'recode' : 'merge',
+    height: v.height,
+    fps: v.fps,
+    size: (v.size || 0) + (a?.size || 0),
+  };
+}
+
 // ---------- Motorul ----------
 class Engine {
   /**
@@ -179,7 +242,7 @@ class Engine {
     return { updated: !!before && before !== this.version, version: this.version };
   }
 
-  /** Informațiile clipului (titlu, canal, durată, copertă). */
+  /** Informațiile clipului (titlu, canal, durată, copertă) și lista formatelor (rămâne în procesul principal). */
   async info(url) {
     const out = await this.run([...this.baseArgs(), '-J', url]);
     const j = JSON.parse(out);
@@ -191,28 +254,47 @@ class Engine {
       duration: j.duration || 0,
       thumbnail: j.thumbnail || '',
       ...describe(j),
+      formats: (j.formats || []).map((f) => ({
+        id: String(f.format_id),
+        ext: f.ext,
+        vcodec: f.vcodec || 'none',
+        acodec: f.acodec || 'none',
+        height: f.height || 0,
+        fps: Math.round(f.fps || 0),
+        tbr: f.tbr || 0,
+        abr: f.abr || 0,
+        channels: f.audio_channels || 2,
+        size: f.filesize || f.filesize_approx || 0,
+        lang: f.language_preference ?? -1,
+        hls: /m3u8/.test(f.protocol || ''),
+      })),
     };
   }
 
   /**
-   * Descarcă audio ca MP3 320 kbps, cu copertă pătrată și etichete Artist/Titlu.
+   * Descarcă un clip.
+   * @param {object} meta     rezultatul lui info()
+   * @param {'mp3'|'m4a'|'mp4'} kind
+   * @param {string} outDir
+   * @param {object} [opts]   { maxHeight } pentru mp4 (0 = cea mai bună)
+   * @param {function} [onProgress] ({ phase, part, percent, speed, eta })
    * @returns {Promise<{file: string, existed: boolean}>}
    */
-  async downloadMp3(meta, outDir, onProgress = () => {}) {
+  async download(meta, kind, outDir, opts = {}, onProgress = () => {}) {
     fs.mkdirSync(outDir, { recursive: true });
-    const finalFile = path.join(outDir, meta.fileBase + '.mp3');
+    const finalFile = path.join(outDir, `${meta.fileBase}.${kind}`);
     if (fs.existsSync(finalFile)) return { file: finalFile, existed: true };
 
+    const plan = planDownload(meta.formats || [], kind, opts);
     const esc = (s) => String(s).replace(/%/g, '%%').replace(/:/g, '\\:');
+    const squareCover = ['--ppa', 'ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf "crop=min(iw\\,ih):min(iw\\,ih)"'];
     const args = [
       ...this.baseArgs(),
       '--newline', '--progress', '--quiet',
       '--progress-template',
-      'download:GMNP|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s',
+      'download:GMNP|%(info.format_id)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s',
       '--print', 'after_move:GMNF|%(filepath)s',
-      '-f', 'bestaudio/best',
-      '-x', '--audio-format', 'mp3', '--audio-quality', '320K',
-      '--embed-metadata',
+      '--embed-metadata', '--no-embed-chapters', // fără pistă de capitole: compatibil peste tot
       // „#” în față: altfel un cuvânt simplu (ex. „jawed”) e citit ca nume de câmp
       '--parse-metadata', `#${esc(meta.title)}:#(?P<meta_title>.+)`,
       '--parse-metadata', `#${esc(meta.artist || meta.channel)}:#(?P<meta_artist>.+)`,
@@ -220,32 +302,54 @@ class Engine {
       '--parse-metadata', ':(?P<meta_description>)',
       '--parse-metadata', ':(?P<meta_synopsis>)',
       '--embed-thumbnail', '--convert-thumbnails', 'jpg',
-      // copertă pătrată (decupată din centrul miniaturii 16:9)
-      '--ppa', 'ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf "crop=min(iw\\,ih):min(iw\\,ih)"',
+      '-f', plan.selector,
+    ];
+    if (kind === 'mp3') {
+      args.push('-x', '--audio-format', 'mp3', '--audio-quality', '320K', ...squareCover);
+    } else if (kind === 'm4a') {
+      if (plan.convert) args.push('-x', '--audio-format', 'm4a', '--audio-quality', '256K');
+      args.push(...squareCover);
+    } else if (plan.convert) {
+      // fără H.264/AAC la sursă: se convertește, ca fișierul să meargă peste tot
+      const v = plan.recodeVideo ? 'libx264 -preset veryfast -crf 20 -pix_fmt yuv420p' : 'copy';
+      const a = plan.recodeAudio ? 'aac -b:a 192k' : 'copy';
+      args.push('--merge-output-format', 'mkv', '--recode-video', 'mp4',
+        '--ppa', `VideoConvertor:-c:v ${v} -c:a ${a} -movflags +faststart`);
+    } else {
+      args.push('--merge-output-format', 'mp4', '--ppa', 'Merger:-movflags +faststart');
+    }
+    args.push(
       '-P', outDir,
       '-P', 'temp:' + path.join(outDir, '.gmn-temp'),
       '-o', meta.fileBase.replace(/%/g, '%%') + '.%(ext)s',
       meta.url,
-    ];
+    );
 
+    // Progresul total, peste toate fluxurile (la MP4: video, apoi sunetul)
+    const expected = Object.fromEntries(plan.parts.map((p) => [p.id, p.size || 0]));
+    const got = {};
+    let posted = false;
     let file = finalFile;
-    let phase = 'download';
     try {
       await this.run(args, {
-      onLine: (line) => {
-        if (line.startsWith('GMNP|')) {
-          const [, got, total, est, speed, eta] = line.split('|').map(Number);
-          const t = total || est || 0;
-          const pct = t ? Math.min(1, got / t) : 0;
-          onProgress({ phase: 'download', percent: pct, speed: speed || 0, eta: eta || 0 });
-          if (pct >= 1 && phase === 'download') {
-            phase = 'convert';
-            onProgress({ phase: 'convert', percent: 1 });
+        onLine: (line) => {
+          if (line.startsWith('GMNP|')) {
+            const [, id, d, t, est, speed, eta] = line.split('|');
+            got[id] = Number(d) || 0;
+            if (!expected[id]) expected[id] = Number(t) || Number(est) || 0;
+            const total = Object.values(expected).reduce((x, y) => x + y, 0);
+            const done = Object.values(got).reduce((x, y) => x + y, 0);
+            const percent = total ? Math.min(1, done / total) : 0;
+            const part = plan.parts.find((p) => p.id === id)?.role || 'audio';
+            onProgress({ phase: 'download', part, percent, speed: Number(speed) || 0, eta: Number(eta) || 0 });
+            if (!posted && percent >= 0.999) {
+              posted = true;
+              onProgress({ phase: plan.after, percent: 1 });
+            }
+          } else if (line.startsWith('GMNF|')) {
+            file = line.slice(5).trim();
           }
-        } else if (line.startsWith('GMNF|')) {
-          file = line.slice(5).trim();
-        }
-      },
+        },
       });
     } finally {
       fs.rmSync(path.join(outDir, '.gmn-temp'), { recursive: true, force: true });
@@ -272,4 +376,4 @@ function lastError(stderr) {
   return raw;
 }
 
-module.exports = { Engine, isYouTubeUrl, describe, cleanTitle, safeFileName };
+module.exports = { Engine, isYouTubeUrl, describe, cleanTitle, safeFileName, planDownload };
