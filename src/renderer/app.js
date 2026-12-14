@@ -959,7 +959,8 @@ api.onQueue(onQueue);
   state.settings = s.settings;
   state.platform = PLATFORMS[s.settings.platform] ? s.settings.platform : 'youtube';
   showTheme(s.settings.theme);
-  ui.version.textContent = `GMN Sound Converter · versiunea ${s.appVersion}`;
+  // anul din copyright e mereu cel curent
+  ui.version.textContent = `GMN Sound Converter · versiunea ${s.appVersion} · © ${new Date().getFullYear()} Alex Daniel Chișea`;
   renderPlatforms();
   renderFormats();
   showEngine(s.engine);

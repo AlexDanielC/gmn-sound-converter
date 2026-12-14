@@ -1,6 +1,6 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.7.1 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
+*Versiunea 0.7.2 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
 
 **Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Coada și istoricul](#5-mai-multe-descărcări-coada-și-istoricul) · [Numele fișierelor](#6-numele-fișierelor) · [Unde se salvează](#7-unde-se-salvează-fișierele) · [Tema](#8-tema-deschisă-și-tema-întunecată) · [Instagram](#9-instagram) · [TikTok](#10-tiktok) · [Calitatea](#11-despre-calitate) · [Probleme](#12-când-ceva-nu-merge)
 

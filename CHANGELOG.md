@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## v0.7.2 – 15.12.2026
+- Jos, în stânga, lângă versiune: **© Alex Daniel Chișea**, cu anul curent (se actualizează singur).
+
 ## v0.7.1 – 15.12.2026
 - Informarea despre descărcările repetate spune acum simplu **„Ai mai descărcat asta pe … (MP3)”**, fără „piesa” sau „clipul”: poate fi orice video, nu doar muzică.
 
