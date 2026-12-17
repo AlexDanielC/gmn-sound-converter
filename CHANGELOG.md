@@ -1,5 +1,14 @@
 # Istoricul versiunilor
 
+## v0.8.0 – 17.12.2026 · Playlisturi YouTube
+- **Linkul unui playlist** deschide lista clipurilor: miniatură, titlu, durată și o bifă pentru fiecare. **Descarcă (n)** le pune în coadă.
+- **Clip dintr-un playlist** (`watch?v=…&list=…`): sub câmp apare **Doar clipul / Tot playlistul (8)**. Alegerea e ținută minte.
+- **Ce ai descărcat deja** are ✓ și data și rămâne **nebifat**, ca să nu descarci de două ori. Îl poți bifa oricând. Clipurile private sau șterse apar estompate și sunt sărite.
+- **Subfolder cu numele playlistului**, de exemplu `Audio\Hituri vara 2026\`.
+- **Album și număr de piesă** în fișier: numele playlistului și poziția din playlist. În player și pe telefon, piesele apar grupate și în ordine.
+- **Un singur card** în „Descărcări” pentru tot playlistul: clipul de acum, „3 din 24”, progresul total și **Vezi clipurile**. La final, **Deschide folderul**. În istoric, fiecare piesă apare separat.
+- Mix-urile generate de YouTube („Mix – …”) nu se pot citi; la ele se descarcă doar clipul.
+
 ## v0.7.2 – 15.12.2026
 - Jos, în stânga, lângă versiune: **© Alex Daniel Chișea**, cu anul curent (se actualizează singur).
 

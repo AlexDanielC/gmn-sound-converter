@@ -1,8 +1,8 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.7.2 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
+*Versiunea 0.8.0 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
 
-**Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Coada și istoricul](#5-mai-multe-descărcări-coada-și-istoricul) · [Numele fișierelor](#6-numele-fișierelor) · [Unde se salvează](#7-unde-se-salvează-fișierele) · [Tema](#8-tema-deschisă-și-tema-întunecată) · [Instagram](#9-instagram) · [TikTok](#10-tiktok) · [Calitatea](#11-despre-calitate) · [Probleme](#12-când-ceva-nu-merge)
+**Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Playlisturi](#5-playlisturi-youtube) · [Coada și istoricul](#6-mai-multe-descărcări-coada-și-istoricul) · [Numele fișierelor](#7-numele-fișierelor) · [Unde se salvează](#8-unde-se-salvează-fișierele) · [Tema](#9-tema-deschisă-și-tema-întunecată) · [Instagram](#10-instagram) · [TikTok](#11-tiktok) · [Calitatea](#12-despre-calitate) · [Probleme](#13-când-ceva-nu-merge)
 
 ## 1. Instalarea (o singură dată)
 1. Deschide linkul primit: **https://github.com/AlexDanielC/gmn-sound-converter/releases/latest**
@@ -45,7 +45,7 @@ De sus în jos:
    ![Descărcare terminată](docs/capturi/gata.png)
 
 **Bine de știut**
-- Dacă linkul e dintr-un playlist, se descarcă doar clipul respectiv.
+- Dacă linkul e dintr-un playlist, alegi sub câmp dacă descarci doar clipul sau tot playlistul (vezi [Playlisturi](#5-playlisturi-youtube)).
 - Dacă fișierul e deja în folder, aplicația nu îl mai descarcă și îți spune asta.
 
 ## 4. Video MP4 și Audio original
@@ -58,7 +58,36 @@ De sus în jos:
 - **Audio original** salvează sunetul exact cum e pe YouTube, ca fișier **M4A**, fără nicio conversie, cu copertă și titlu.
   Merge în orice player, inclusiv pe iPhone și în iTunes.
 
-## 5. Mai multe descărcări: coada și istoricul
+## 5. Playlisturi YouTube
+**Linkul unui playlist** (de exemplu `youtube.com/playlist?list=…`, din **Distribuie** pe pagina playlistului): lipește-l și apasă săgeata.
+Se deschide lista clipurilor:
+
+![Lista unui playlist](docs/capturi/playlist.png)
+
+- Fiecare clip are o **bifă**. **Bifează tot** și **Debifează tot** sunt sus, în dreapta listei.
+- Clipurile pe care **le-ai descărcat deja** au ✓ și data și sunt **nebifate**, ca să nu le descarci de două ori. Le poți bifa oricând.
+- Clipurile private sau șterse apar estompate și nu se pot bifa.
+- Deasupra listei scrie ce primești și unde, de exemplu *Se salvează ca MP3 320 kbps, în Audio › Hituri vara 2026*.
+  Formatul e cel ales la **Ce vrei să descarci?** (MP3, MP4 sau Audio original).
+- Apasă **Descarcă (n)**. Clipurile intră în coadă și se descarcă pe rând.
+
+**Un clip dintr-un playlist** (linkul are și `&list=…`): sub câmp apare alegerea **Doar clipul** sau **Tot playlistul**, cu numărul de clipuri.
+Aplicația ține minte ce ai ales ultima dată.
+
+![Clip dintr-un playlist](docs/capturi/playlist-link.png)
+
+**În lista Descărcări**, tot playlistul are **un singur card**: ce clip se descarcă acum, „4 din 6” și progresul total.
+**Vezi clipurile** arată fiecare clip cu starea lui (✓ gata, ▶ acum, ✕ nu a reușit). ✕ din dreapta oprește tot playlistul; clipurile terminate rămân salvate.
+
+![Playlistul în coadă](docs/capturi/playlist-coada.png)
+
+**Ce primești**
+- Toate clipurile ajung într-un **subfolder cu numele playlistului**, de exemplu `Audio\Hituri vara 2026\`. La final, **Deschide folderul** îl deschide.
+- Fiecare fișier are ca **album** numele playlistului și ca **număr de piesă** poziția din playlist. În player și pe telefon, piesele apar grupate, în ordinea din playlist.
+- În istoric, fiecare piesă apare separat.
+- Mix-urile făcute automat de YouTube („Mix – …”) nu se pot citi ca playlist; la ele se descarcă doar clipul.
+
+## 6. Mai multe descărcări: coada și istoricul
 ![Coada de descărcări](docs/capturi/coada.png)
 
 - **Nu trebuie să aștepți.** Lipește linkul următor și apasă săgeata cât timp se descarcă altceva.
@@ -83,24 +112,24 @@ De sus în jos:
   De pe YouTube începe direct descărcarea; Instagram și TikTok se deschid în previzualizare.
 - **Pe taskbar**, iconița aplicației arată progresul. Când totul e gata și lucrezi în altă fereastră, iconița clipește.
 
-## 6. Numele fișierelor
+## 7. Numele fișierelor
 - **Muzică**: `Artist - Titlu`, de exemplu `Inna - Flashbacks.mp3`.
 - **Restul clipurilor** (filme, vloguri, rețete, tutoriale): doar titlul, de exemplu `Cum faci cozonac pufos.mp4`.
 - Din nume se scot automat adaosurile care nu țin de el: „(Official Video)”, „Lyrics”, „4K”, „60fps”, emoji și hashtag-uri (#shorts).
 
-## 7. Unde se salvează fișierele
+## 8. Unde se salvează fișierele
 - Implicit, pe Desktop, în folderul **GMN Sound Converter**, cu câte un subfolder pentru fiecare tip: **Audio** (muzică), **Video** (clipuri) și **Poze**.
 - Secțiunea **Salvează în**, din partea de jos a ferestrei, arată mereu folderul pentru formatul ales.
   La **Postarea întreagă** de pe Instagram și TikTok apar două rânduri: **Clipurile** și **Pozele**.
   - **Clic pe cale**: se deschide folderul.
   - **Schimbă folderul**: alegi alt loc. Alegerea e ținută minte.
 
-## 8. Tema deschisă și tema întunecată
+## 9. Tema deschisă și tema întunecată
 Aplicația pornește cu **tema deschisă**. Pentru tema întunecată apasă ☾, sus, în dreapta. Alegerea e ținută minte.
 
 ![Tema întunecată](docs/capturi/gol-dark.png)
 
-## 9. Instagram
+## 10. Instagram
 La Instagram, aplicația **nu descarcă nimic automat**: întâi îți arată pozele și clipurile, iar tu alegi ce salvezi.
 
 ### Conectarea (o singură dată)
@@ -151,7 +180,7 @@ iar **Mai multe** încarcă următoarele postări sau momente. Ce ai descărcat 
   între cererile către Instagram, ca să nu atragă atenția asupra contului.
 - **Conturile private** se văd doar dacă contul tău le urmărește.
 
-## 10. TikTok
+## 11. TikTok
 Funcționează exact ca Instagram, dar **fără cont**: TikTok arată liber conținutul public.
 
 ![TikTok](docs/capturi/tiktok.png)
@@ -169,16 +198,17 @@ Funcționează exact ca Instagram, dar **fără cont**: TikTok arată liber con�
   convertit la 320 kbps ar fi doar mai mare, nu mai bun. La postările cu poze se descarcă melodia lor.
 - Prin **Salvează ca…**, clipurile sunt la 540p (varianta deja compatibilă). 1080p iese doar prin **Descarcă clipul**.
 
-## 11. Despre calitate
+## 12. Despre calitate
 - **MP3 320 kbps** e cea mai mare calitate a formatului MP3 și merge pe orice dispozitiv.
 - YouTube păstrează sunetul la aproximativ 128–256 kbps. Un MP3 320 nu poate suna mai bine decât sursa.
   Pentru sunetul exact al sursei, alege **Audio original** (M4A).
 
-## 12. Când ceva nu merge
+## 13. Când ceva nu merge
 | Mesaj | Ce faci |
 |---|---|
 | „Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.” | Copiază din nou linkul (din bara browserului sau din „Distribuie”). |
 | „Clipul este privat / nu este disponibil.” | Clipul nu poate fi descărcat de nimeni. |
+| „Playlistul nu există, e privat sau nu poate fi citit.” | Playlistul trebuie să fie public sau nelistat. Mix-urile făcute de YouTube nu se pot citi. |
 | „Nu există conexiune la internet…” | Verifică internetul și încearcă din nou. |
 | „YouTube cere confirmarea că nu ești robot.” | Așteaptă câteva minute și încearcă din nou. |
 | „Instagram limitează temporar descărcările.” | Instagram a observat prea multe cereri. Încearcă din nou peste câteva minute. |
@@ -190,5 +220,5 @@ Funcționează exact ca Instagram, dar **fără cont**: TikTok arată liber con�
 iar componenta trebuie ținută la zi ca descărcarea să meargă în continuare. Aplicația o actualizează singură la fiecare pornire, fără să faci nimic.
 Pentru Instagram există o a doua componentă (gallery-dl), verificată o dată pe săptămână și imediat după o eroare neclară.
 
-## 13. Notă legală
+## 14. Notă legală
 Descarcă doar conținut propriu, conținut liber de drepturi sau conținut pentru care ai permisiunea autorului.

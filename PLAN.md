@@ -56,12 +56,13 @@ fără reclame și pop-up-uri, cu cât mai puține clicuri. Interfața e premium
 | v0.5.0 ✅ | **Instagram**: conectarea cu un cont secundar (fereastra oficială de login); din link (postări, reels 1080p, carusele, story-uri, momente evidențiate) și după numele contului (story-uri active, momente evidențiate, postări); previzualizare fără descărcare automată, „Descarcă” / „Descarcă tot” / clic dreapta „Salvează ca…”; doar sunetul MP3 320 |
 | v0.6.0 ✅ | **TikTok** (fără cont): link și căutare după cont, previzualizare, clipuri fără watermark la 1080p (H.265 → H.264), postări cu poze, doar sunetul; **poza de profil** la clic (Instagram și TikTok); logo-ul orizontal actualizat. Story-urile TikTok (cer cont) – nu deocamdată (decizia lui Alex) |
 | v0.7.0 ✅ | **Coada de descărcări** (una câte una, pe rând; mai multe linkuri YouTube deodată; Instagram/TikTok în aceeași coadă), **anulare** (✕, „Anulează tot”), **istoricul** ultimelor 200 (5 la vedere + „Vezi tot”, „Fișierul nu mai există”, „Golește istoricul”), **„Ai mai descărcat…”** (informare, nu blochează – ideea lui Alex), **linkul copiat** apare singur în câmp (fără descărcare automată), **link tras** în fereastră, **progres pe taskbar** |
-| v0.8.0 | Playlisturi (comutatorul „Clip · Playlist”) |
-| v0.9.0 | **macOS** (când Alex lucrează de pe un Mac): aceeași aplicație, release-uri Windows + Mac simultan, anunț în aplicație când apare o versiune nouă |
+| v0.8.0 ✅ | **Playlisturi YouTube**: fără comutator – linkul de playlist deschide lista; la un clip din playlist, alegerea „Doar clipul / Tot playlistul” (ținută minte); lista cu bife (cele descărcate deja: ✓ și nebifate), subfolder cu numele playlistului, album + numărul piesei în fișier, un singur card în „Descărcări” (clipurile la „Vezi clipurile”), fiecare piesă separat în istoric; Mix-urile YouTube nu se pot citi (doar clipul) |
+| v0.9.0 | **Canal YouTube** (ideea aprobată de Alex): `youtube.com/@canal` → filele „Clipuri” și „Shorts”, ca la profilul de Instagram, cu bife și descărcare în coadă |
+| v0.10.0 | **macOS** (când Alex lucrează de pe un Mac): aceeași aplicație, release-uri Windows + Mac simultan, anunț în aplicație când apare o versiune nouă |
 | v1.0.0 | Ghidul complet cu capturi, testare finală pe Windows și Mac |
 | final | **Montajul before/after** cu procesul de dezvoltare (ca la „Eu Știu!”) |
 
-**Unde am rămas (15.12.2026):** v0.7.2 e gata și instalată (după v0.7.0 au urmat două corecturi mici: textul „Ai mai descărcat asta…” și copyright-ul din subsol). **Următoarea etapă: v0.8.0 – Playlisturi**: întâi planul, discutat și aprobat.
+**Unde am rămas (17.12.2026):** v0.8.0 (playlisturi) e gata, instalată și publicată pe GitHub. **Următoarea etapă: v0.9.0 – Canal YouTube**: întâi planul, discutat și aprobat.
 
 ## 6. Documentație (de la început)
 - `CHANGELOG.md` – istoricul versiunilor.
