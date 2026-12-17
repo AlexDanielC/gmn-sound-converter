@@ -63,6 +63,16 @@ function playlistId(text) {
 /** Linkul e doar playlistul (fără un clip anume)? */
 const isPlaylistOnly = (text) => /youtube\.com\/playlist\?/i.test(String(text || '')) && !!playlistId(text);
 
+/**
+ * Adresa de bază a unui canal YouTube, sau '' dacă textul nu e un canal:
+ * youtube.com/@nume (cu sau fără /videos, /shorts, /playlists…), /channel/UC…, /c/nume, /user/nume.
+ */
+function channelUrl(text) {
+  const t = String(text || '').trim();
+  const m = t.match(/^(?:https?:\/\/)?(?:(?:www|m|music)\.)?youtube\.com\/(@[\w.\-]{3,30}|channel\/UC[\w-]{20,}|c\/[\w.\-]{1,100}|user\/[\w.\-]{1,100})(?:\/[\w]*)?\/?(?:[?#].*)?$/i);
+  return m ? `https://www.youtube.com/${m[1]}` : '';
+}
+
 // ---------- Numele fișierului: „Artist - Titlu” ----------
 const NOISE_RE = /\s*[(\[][^)\]]*\b(official|oficial|video|videoclip|audio|lyrics?|versuri|visuali[sz]er|hd|hq|4k|m\/v|mv)\b[^)\]]*[)\]]/gi;
 
@@ -346,6 +356,52 @@ class Engine {
   }
 
   /**
+   * O pagină dintr-o filă a canalului: 'videos' (Clipuri), 'shorts' sau 'playlists'.
+   * Se cer size + 1 elemente, ca să știm dacă mai urmează („Mai multe”). O filă care lipsește = listă goală.
+   * @returns {Promise<{channel: {name, handle, avatar, url}|null, entries: object[], more: boolean}>}
+   */
+  async channel(base, tab, page = 0, size = 30) {
+    const start = page * size + 1;
+    let j;
+    try {
+      j = JSON.parse(await this.run([
+        '--encoding', 'utf-8', '--no-warnings', '--js-runtimes', `node:${this.jsRuntime}`,
+        '--yes-playlist', '--flat-playlist', '-J', '--playlist-items', `${start}-${start + size}`, `${base}/${tab}`,
+      ]));
+    } catch (e) {
+      if (/does not have an? \w+ tab/i.test(e.message)) return { channel: null, entries: [], more: false };
+      throw e;
+    }
+    if (!j) return { channel: null, entries: [], more: false };
+    const thumbs = j.thumbnails || [];
+    const avatar = (thumbs.find((x) => x.width && x.width === x.height) || thumbs.find((x) => x.id === 'avatar_uncropped') || {}).url || '';
+    const name = j.channel || j.uploader || String(j.title || '').replace(/ - \w+$/, '');
+    const raw = (j.entries || []).filter((e) => e && e.id);
+    const entries = raw.slice(0, size).map((e, i) => {
+      const thumb = ((e.thumbnails || []).slice(-1)[0] || {}).url || '';
+      if (tab === 'playlists') {
+        return { id: e.id, index: start + i, url: `https://www.youtube.com/playlist?list=${e.id}`, title: e.title || 'Playlist', thumb, available: true };
+      }
+      return {
+        id: e.id,
+        index: start + i,
+        url: `https://www.youtube.com/watch?v=${e.id}`,
+        title: e.title || '',
+        channel: name,
+        duration: e.duration || 0,
+        thumb: tab === 'shorts' ? thumb : `https://i.ytimg.com/vi/${e.id}/mqdefault.jpg`,
+        available: !/^\[(private|deleted|unavailable)/i.test(e.title || '') && e.availability !== 'needs_auth' && e.availability !== 'subscriber_only',
+        upcoming: e.live_status === 'is_upcoming',
+      };
+    }).filter((e) => !e.upcoming);
+    return {
+      channel: { name, handle: j.uploader_id || '', avatar, url: base },
+      entries,
+      more: raw.length > size,
+    };
+  }
+
+  /**
    * Lista unui playlist, fără să deschidă fiecare clip (o singură cerere, câteva secunde).
    * Clipurile private sau șterse vin cu available: false.
    */
@@ -474,9 +530,10 @@ function lastError(stderr) {
   if (/unavailable|not available|does not exist/i.test(raw)) return 'Clipul nu este disponibil.';
   if (/sign in to confirm your age|age-restricted/i.test(raw)) return 'Clipul are restricție de vârstă și nu poate fi descărcat fără cont.';
   if (/sign in to confirm you.?re not a bot/i.test(raw)) return 'YouTube cere confirmarea că nu ești robot. Încearcă din nou peste câteva minute.';
+  if (/HTTP Error 404/i.test(raw)) return 'Nu există pe YouTube (linkul e greșit sau a fost șters).';
   if (/unable to download|getaddrinfo|network|timed out|connection/i.test(raw)) return 'Nu există conexiune la internet sau YouTube nu răspunde.';
   if (/is not a valid url|unsupported url/i.test(raw)) return 'Linkul nu pare să fie un clip YouTube.';
   return raw;
 }
 
-module.exports = { Engine, isYouTubeUrl, playlistId, isPlaylistOnly, describe, cleanTitle, safeFileName, planDownload, downloadFile, track, cancelAll, rmQuiet };
+module.exports = { Engine, isYouTubeUrl, playlistId, isPlaylistOnly, channelUrl, describe, cleanTitle, safeFileName, planDownload, downloadFile, track, cancelAll, rmQuiet };

@@ -7,7 +7,7 @@ const os = require('os');
 const fs = require('fs');
 const assert = require('assert');
 const { spawnSync } = require('child_process');
-const { Engine, describe, planDownload, playlistId, isPlaylistOnly, isYouTubeUrl } = require('../src/engine');
+const { Engine, describe, planDownload, playlistId, isPlaylistOnly, isYouTubeUrl, channelUrl } = require('../src/engine');
 
 // 1. Numele fișierelor
 const cases = [
@@ -98,6 +98,12 @@ console.log('✓ alegerea formatelor (maxim, rezoluții, M4A, conversia când li
   assert.ok(!isPlaylistOnly(`https://www.youtube.com/watch?v=p6ESaby2KDA&list=${PL}`));
   assert.ok(isYouTubeUrl(`https://www.youtube.com/playlist?list=${PL}`));
   console.log('✓ linkurile de playlist (inclusiv Mix-urile, care nu se pot citi)');
+  assert.strictEqual(channelUrl('youtube.com/@BlenderStudio'), 'https://www.youtube.com/@BlenderStudio');
+  assert.strictEqual(channelUrl('https://www.youtube.com/@BlenderStudio/shorts?si=x'), 'https://www.youtube.com/@BlenderStudio');
+  assert.strictEqual(channelUrl('https://m.youtube.com/channel/UCz75RVbH8q2jdBJ4SnwuZZQ/videos'), 'https://www.youtube.com/channel/UCz75RVbH8q2jdBJ4SnwuZZQ');
+  assert.strictEqual(channelUrl('https://www.youtube.com/watch?v=jNQXAC9IVRw'), '');
+  assert.strictEqual(channelUrl(`https://www.youtube.com/playlist?list=${PL}`), '');
+  console.log('✓ linkurile de canal');
 }
 
 // 3. Descărcări reale
@@ -127,6 +133,19 @@ function probe(file) {
   const pl = await engine.playlist('PLav47HAVZMjkgw-ueySUvvq1aynJ4s7ry');
   assert.ok(pl.title && pl.entries.length >= 5 && pl.entries[0].id && pl.entries[0].index === 1, 'lista playlistului');
   console.log(`✓ playlist: „${pl.title}” · ${pl.entries.length} clipuri · ${pl.channel}`);
+  // canalul: filele Clipuri (pe pagini), Shorts, Playlisturi; o filă care lipsește = listă goală
+  const base = 'https://www.youtube.com/@BlenderStudio';
+  const v0 = await engine.channel(base, 'videos', 0, 5);
+  const v1 = await engine.channel(base, 'videos', 1, 5);
+  assert.ok(v0.channel.name && v0.channel.avatar && v0.entries.length === 5 && v0.more, 'fila Clipuri a canalului');
+  assert.ok(v1.entries[0].index === 6 && v1.entries[0].id !== v0.entries[0].id, 'a doua pagină a canalului');
+  const sh = await engine.channel(base, 'shorts', 0, 3);
+  assert.ok(sh.entries.length && sh.entries[0].thumb, 'fila Shorts');
+  const pls = await engine.channel(base, 'playlists', 0, 3);
+  assert.ok(pls.entries.length && /playlist\?list=/.test(pls.entries[0].url), 'fila Playlisturi');
+  const none = await engine.channel('https://www.youtube.com/@Blender', 'shorts', 0, 3);
+  assert.ok(!none.entries.length && !none.more, 'canal fără Shorts');
+  console.log(`✓ canal: „${v0.channel.name}” ${v0.channel.handle} · clipuri, pagina 2, shorts, ${pls.entries.length} playlisturi, filă lipsă`);
   const meta = await engine.info(url);
   console.log('clip:', meta.fileBase, '|', meta.duration + 's');
 
