@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('gmn', {
   queueItems: (ids, format) => ipcRenderer.invoke('queue-items', ids, format),
   ytPlaylist: (url) => ipcRenderer.invoke('yt-playlist', url),
   queuePlaylist: (listId, ids, format) => ipcRenderer.invoke('queue-playlist', listId, ids, format),
+  ytChannel: (text, tab, page) => ipcRenderer.invoke('yt-channel', text, tab, page),
+  queueChannel: (text, ids, format) => ipcRenderer.invoke('queue-channel', text, ids, format),
   queueCancel: (id) => ipcRenderer.invoke('queue-cancel', id),
   queueCancelAll: () => ipcRenderer.invoke('queue-cancel-all'),
   historyClear: () => ipcRenderer.invoke('history-clear'),

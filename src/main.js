@@ -5,7 +5,7 @@ const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, Menu, nativeImage
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { Engine, isYouTubeUrl, planDownload, playlistId, isPlaylistOnly, safeFileName } = require('./engine');
+const { Engine, isYouTubeUrl, planDownload, playlistId, isPlaylistOnly, channelUrl, safeFileName } = require('./engine');
 const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrare');
 const { Instagram } = require('./instagram');
 const { Instagram: InstagramEngine, isInstagramUrl, baseName, fileNames } = require('./engine-instagram');
@@ -421,7 +421,7 @@ async function runJob(job, update) {
   return res;
 }
 
-// Un playlist = un singur card în listă; piesele se descarcă pe rând în subfolderul playlistului
+// Un playlist (sau clipurile alese dintr-un canal) = un singur card în listă; piesele se descarcă pe rând în subfolderul lui
 // și fiecare ajunge separat în istoric (cu „Ai mai descărcat asta…” ca la orice clip).
 async function runPlaylist(job, update) {
   const fmt = FORMATS[job.format];
@@ -440,7 +440,9 @@ async function runPlaylist(job, update) {
       } else if (m.stage !== 'done') update({ current: i, progress: m });
     };
     try {
-      const res = await downloadYouTube(e.url, job.format, send, { outDir: dir, album: job.title, track: e.index });
+      // albumul și numărul piesei au sens doar la playlist, nu și la clipurile alese dintr-un canal
+      const tags = job.kind === 'channel' ? {} : { album: job.title, track: e.index };
+      const res = await downloadYouTube(e.url, job.format, send, { outDir: dir, ...tags });
       e.state = 'done';
       e.file = res.file;
       done++;
@@ -537,6 +539,61 @@ ipcMain.handle('queue-playlist', (e, listId, ids, format) => result(async () => 
       type: 'playlist', platform: 'youtube', format, title: pl.title, channel: pl.channel, thumb: entries[0].thumb,
       url: `https://www.youtube.com/playlist?list=${pl.id}`, entries, current: 0, noHistory: true,
       keys: entries.map((x) => youtubeKey(x.url)),
+    }),
+  };
+}));
+// Canal YouTube: filele Clipuri / Shorts / Playlisturi, câte 30 pe pagină (fiecare pagină ținută minte 10 minute)
+const CHANNEL_TABS = ['videos', 'shorts', 'playlists'];
+const channelPages = new Map(); // adresa|fila|pagina → { at, r }
+const channelInfo = new Map(); // adresa canalului → { name, handle, avatar, url }
+const channelEntries = new Map(); // id clip → clipul, ca să poată intra în coadă
+async function readChannel(base, tab, page) {
+  const key = `${base}|${tab}|${page}`;
+  const c = channelPages.get(key);
+  if (c && Date.now() - c.at < 10 * 60 * 1000) return c.r;
+  await waitEngine();
+  let r;
+  try {
+    r = await engine.channel(base, tab, page);
+    // canal fără fila asta: numele și poza le luăm din altă filă
+    for (const other of CHANNEL_TABS) {
+      if (r.channel || channelInfo.has(base)) break;
+      if (other !== tab) r.channel = (await engine.channel(base, other, 0, 1)).channel;
+    }
+  } catch (e) {
+    throw new Error(/Nu există pe YouTube/.test(e.message) ? 'Canalul nu există pe YouTube (numele e greșit sau canalul a fost șters).' : e.message);
+  }
+  if (r.channel) channelInfo.set(base, r.channel);
+  if (!channelInfo.has(base)) throw new Error('Canalul nu are nimic public de descărcat.');
+  if (tab !== 'playlists') for (const x of r.entries) channelEntries.set(x.id, x);
+  channelPages.set(key, { at: Date.now(), r });
+  return r;
+}
+// text: linkul canalului sau „@nume” (pe fila YouTube)
+const channelBase = (text) => {
+  const t = String(text || '').trim();
+  if (/^@[\w.\-]{3,30}$/.test(t)) return `https://www.youtube.com/${t}`;
+  return channelUrl(t);
+};
+ipcMain.handle('yt-channel', (e, text, tab, page) => result(async () => {
+  const base = channelBase(text);
+  if (!base) throw new Error('Linkul nu pare să fie un canal YouTube.');
+  if (!CHANNEL_TABS.includes(tab)) throw new Error('Fila nu există.');
+  const r = await readChannel(base, tab, Math.max(0, Number(page) || 0));
+  const entries = tab === 'playlists' ? r.entries : r.entries.map((x) => ({ ...x, prev: queue.findPrevious([youtubeKey(x.url)], null) }));
+  return { channel: channelInfo.get(base), entries, more: r.more };
+}));
+ipcMain.handle('queue-channel', (e, text, ids, format) => result(async () => {
+  const ch = channelInfo.get(channelBase(text));
+  if (!ch) throw new Error('Deschide din nou canalul.');
+  if (!FORMATS[format]) throw new Error('Formatul ales nu este disponibil.');
+  const entries = (Array.isArray(ids) ? ids : []).map((id) => channelEntries.get(String(id)))
+    .filter((x) => x && x.available).map((x, i) => ({ ...x, index: i + 1, state: 'waiting' }));
+  if (!entries.length) throw new Error('Alege cel puțin un clip.');
+  return {
+    job: queue.add({
+      type: 'playlist', kind: 'channel', platform: 'youtube', format, title: ch.name, channel: ch.handle, thumb: entries[0].thumb,
+      url: ch.url, entries, current: 0, noHistory: true, keys: entries.map((x) => youtubeKey(x.url)),
     }),
   };
 }));
