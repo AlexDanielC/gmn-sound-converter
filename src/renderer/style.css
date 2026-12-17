@@ -348,6 +348,32 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .chip.on { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); font-weight: 500; }
 .q-note { font-size: 12.5px; color: var(--faint); }
 
+/* Playlist: alegerea de sub câmp și lista clipurilor */
+.pl-choice { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 2px 2px 6px; font-size: 13.5px; color: var(--muted); }
+.pl-choice .chip { height: 30px; font-size: 13px; }
+.pl-cover { width: 84px; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; background: var(--surface-2); flex: none; }
+.pl-tools { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 2px 8px; font-size: 13px; color: var(--muted); }
+.pl-list { max-height: 430px; overflow-y: auto; border-top: 1px solid var(--line); }
+.pl-row { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.pl-row:hover { background: var(--surface-2); }
+.pl-row input { width: 17px; height: 17px; accent-color: var(--amber); flex: none; cursor: pointer; }
+.pl-row .pl-n { width: 24px; text-align: right; font-size: 12.5px; color: var(--faint); flex: none; }
+.pl-row img { width: 80px; aspect-ratio: 16 / 9; border-radius: 6px; object-fit: cover; background: var(--surface-2); flex: none; }
+.pl-row .pl-text { flex: 1; min-width: 0; }
+.pl-row .pl-title, .pl-row .pl-sub { display: block; }
+.pl-row .pl-title { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-row .pl-sub { font-size: 12.5px; color: var(--muted); }
+.pl-row .pl-sub b { font-weight: 400; color: var(--ok); }
+.pl-row.off { opacity: .45; cursor: default; }
+.job .thumb { align-self: flex-start; }
+.pl-toggle { align-self: flex-start; margin-top: 8px; }
+.job-now { font-size: 12.5px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-pieces { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--muted); }
+.pl-pieces span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-pieces .ok { color: var(--ok); }
+.pl-pieces .bad { color: var(--err); }
+.pl-pieces .now { color: var(--accent-text); }
+
 /* Folderul: mereu în partea de jos a paginii */
 /* Profilul de Instagram */
 .profile {

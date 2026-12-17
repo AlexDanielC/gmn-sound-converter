@@ -51,6 +51,7 @@ function defaultSettings(name = NEW_NAME) {
     platform: 'youtube',
     formats: { youtube: 'mp3', tiktok: 'post', instagram: 'post' },
     quality: 'max',
+    playlistMode: 'clip', // link de clip dintr-un playlist: „Doar clipul” sau „Tot playlistul” (ținut minte)
   };
 }
 let settings;
@@ -350,6 +351,7 @@ const publicSettings = () => ({
   platform: settings.platform,
   formats: settings.formats,
   quality: settings.quality,
+  playlistMode: settings.playlistMode,
 });
 
 ipcMain.handle('state', () => ({
@@ -551,6 +553,8 @@ ipcMain.handle('set-pref', (e, key, value) => {
     applyTheme();
   } else if (key === 'platform' && ['youtube', 'tiktok', 'instagram'].includes(value)) {
     settings.platform = value;
+  } else if (key === 'playlistMode' && ['clip', 'all'].includes(value)) {
+    settings.playlistMode = value;
   } else if (key === 'quality' && QUALITIES[value] !== undefined) {
     settings.quality = String(value);
   } else if (key === 'format' && value && settings.formats[value.platform] !== undefined) {

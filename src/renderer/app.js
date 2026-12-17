@@ -15,8 +15,8 @@ const PLATFORMS = {
   youtube: {
     name: 'YouTube',
     ready: true,
-    re: /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/)|youtu\.be\/)\S+/i,
-    placeholder: 'Lipește aici linkul clipului de pe YouTube',
+    re: /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/|playlist\?)|youtu\.be\/)\S+/i,
+    placeholder: 'Lipește aici linkul clipului sau al playlistului de pe YouTube',
     formats: [
       { id: 'mp3', kind: 'audio', name: 'Audio MP3', sub: '320 kbps, cu copertă și titlu', ready: true },
       { id: 'mp4', kind: 'video', name: 'Video MP4', sub: 'merge pe orice telefon, TV sau calculator', ready: true, quality: true },
@@ -52,6 +52,8 @@ const ui = {
   platforms: $('platforms'), form: $('linkForm'), url: $('url'), paste: $('paste'), go: $('go'), note: $('note'),
   formats: $('formats'), unavailable: $('unavailable'), unavailableText: $('unavailableText'),
   destLabel: $('destLabel'), destRows: $('destRows'), destHint: $('destHint'),
+  plChoice: $('plChoice'), plCount: $('plCount'), playlist: $('playlist'), plCover: $('plCover'), plTitle: $('plTitle'), plSub: $('plSub'),
+  plClose: $('plClose'), plInfo: $('plInfo'), plAllOn: $('plAllOn'), plAllOff: $('plAllOff'), plList: $('plList'), plGo: $('plGo'),
   jobsBlock: $('jobsBlock'), jobs: $('jobs'), jobsMore: $('jobsMore'), cancelAll: $('cancelAll'), clearHistory: $('clearHistory'),
   guideBtn: $('guideBtn'), guide: $('guide'), guideBody: $('guideBody'), guideClose: $('guideClose'),
   quality: $('quality'), qualityChips: $('qualityChips'),
@@ -132,6 +134,7 @@ function renderFormats() {
     `${p.name} este indisponibil momentan – vine într-o versiune următoare.`;
   ui.url.placeholder = p.placeholder;
   renderDest();
+  renderPlInfo();
 }
 
 function renderQuality() {
@@ -247,6 +250,7 @@ function onLinkChanged() {
   if (!found && /^@[\w.]{1,30}$/.test(text) && state.platform === 'youtube') found = 'instagram'; // „@cont” pe YouTube = Instagram
   if (found && found !== state.platform) selectPlatform(found, true);
   if (found && !PLATFORMS[found].ready) note(`Linkurile de pe ${PLATFORMS[found].name} vor funcționa într-o versiune următoare.`);
+  renderPlChoice();
 }
 
 function note(text, isError = false) {
@@ -307,6 +311,8 @@ let showAllHistory = false;
 const cards = new Map(); // id → elementul cardului
 const fileExists = new Map(); // fișier → există încă? (verificat la nevoie)
 const jobTiles = new Map(); // id descărcare → miniaturile din profil (progres și bifă)
+const openPieces = new Set(); // playlisturile cu lista clipurilor desfăcută
+const isPlaylist = (j) => j.type === 'playlist';
 
 const fmtDate = (t) => {
   const d = new Date(t);
@@ -319,7 +325,7 @@ const isGallery = (j) => j.platform === 'instagram' || j.platform === 'tiktok';
 // „Ai mai descărcat asta pe 12.12.2026 (MP3)” – doar o informare, nu oprește nimic.
 function dupText(j) {
   const d = j.dup;
-  if (!d) return '';
+  if (!d || isPlaylist(j)) return ''; // la playlist, clipurile descărcate deja se văd (și se debifează) în listă
   if (d.inQueue) return 'ℹ Ai pus deja asta în coadă.';
   const fmt = d.format === 'post' ? '' : ` (${FORMAT_LABEL[d.format] || d.format})`;
   return `ℹ Ai mai descărcat asta pe ${fmtDate(d.date)}${fmt}.`;
@@ -327,6 +333,10 @@ function dupText(j) {
 
 function metaText(j) {
   const c = j.choice || {};
+  if (isPlaylist(j)) {
+    const n = j.entries.length;
+    return [j.channel, `playlist · ${n} ${n === 1 ? 'clip' : 'clipuri'}`, { mp3: 'MP3 320 kbps', mp4: 'MP4', original: 'M4A' }[j.format]].filter(Boolean).join(' · ');
+  }
   if (isGallery(j)) return [j.channel, j.summary, j.format === 'audio' && (j.platform === 'tiktok' ? 'MP3' : 'MP3 320 kbps')].filter(Boolean).join(' · ');
   let what = 'MP3 320 kbps';
   if (j.format === 'mp4') what = 'MP4' + (c.height ? ` · ${c.height}p` : '') + (c.fps > 30 ? ` · ${c.fps} fps` : '');
@@ -337,6 +347,14 @@ function metaText(j) {
 function statusText(j) {
   if (j.state === 'waiting') return 'În așteptare – începe după cele dinainte';
   if (j.state === 'error') return j.error;
+  if (isPlaylist(j) && j.state === 'done') {
+    if (fileExists.get(j.file) === false) return 'Folderul nu mai există (a fost mutat sau șters)';
+    const fail = j.failed ? ` · ${j.failed} nu ${j.failed === 1 ? 'a reușit' : 'au reușit'}` : '';
+    return (j.existed ? `✓ Toate cele ${j.count} fișiere erau deja în folder` : `✓ Gata, ${j.count} ${j.count === 1 ? 'fișier salvat' : 'fișiere salvate'}`) + fail;
+  }
+  if (isPlaylist(j) && j.state === 'running' && !j.canceling) {
+    return `${Math.min((j.current || 0) + 1, j.entries.length)} din ${j.entries.length} · ` + statusText({ ...j, type: '', progress: { ...(j.progress || {}), total: 0 } });
+  }
   if (j.state === 'done') {
     if (j.doneAt && !live.has(j.id)) return fileExists.get(j.file) === false ? 'Fișierul nu mai există (a fost mutat sau șters)' : `✓ Descărcat pe ${fmtDate(j.doneAt)}`;
     if (fileExists.get(j.file) === false) return 'Fișierul nu mai există (a fost mutat sau șters)';
@@ -367,7 +385,7 @@ function cardEl(id) {
   el.className = 'job';
   el.innerHTML = `<div class="thumb"><img alt="" referrerpolicy="no-referrer"></div>
     <div class="job-body">
-      <div class="job-title"></div><div class="job-meta"></div><div class="job-dup" hidden></div>
+      <div class="job-title"></div><div class="job-meta"></div><div class="job-dup" hidden></div><div class="job-now" hidden></div>
       <div class="bar"><div class="bar-fill"></div></div>
       <div class="job-foot"><span class="job-status"></span>
         <span class="job-actions" hidden>
@@ -375,6 +393,8 @@ function cardEl(id) {
           <button type="button" class="ghost show">Arată fișierul</button>
         </span>
       </div>
+      <button type="button" class="link-btn pl-toggle" hidden></button>
+      <div class="pl-pieces" hidden></div>
     </div>
     <button type="button" class="job-x" title="Anulează" aria-label="Anulează">✕</button>`;
   const j = () => live.get(id) || history.find((h) => h.id === id);
@@ -387,6 +407,11 @@ function cardEl(id) {
     api.showFile(j().file);
   });
   el.querySelector('.job-x').addEventListener('click', () => api.queueCancel(id));
+  el.querySelector('.pl-toggle').addEventListener('click', () => {
+    if (openPieces.has(id)) openPieces.delete(id);
+    else openPieces.add(id);
+    renderJobs();
+  });
   cards.set(id, el);
   return el;
 }
@@ -414,17 +439,46 @@ function fillCard(el, j) {
   const bar = el.querySelector('.bar');
   const m = j.progress || {};
   bar.hidden = old;
-  bar.classList.toggle('indeterminate', j.state === 'running' && m.stage !== 'download');
-  el.querySelector('.bar-fill').style.width = j.state === 'running' && m.stage === 'download' ? `${Math.round(m.percent * 100)}%`
+  const plPct = isPlaylist(j) && j.state === 'running' ? ((j.current || 0) + (m.stage === 'download' ? m.percent || 0 : 0)) / j.entries.length : null;
+  bar.classList.toggle('indeterminate', plPct === null && j.state === 'running' && m.stage !== 'download');
+  el.querySelector('.bar-fill').style.width = plPct !== null ? `${Math.round(plPct * 100)}%`
+    : j.state === 'running' && m.stage === 'download' ? `${Math.round(m.percent * 100)}%`
     : j.state === 'done' || j.state === 'error' ? '100%' : j.state === 'waiting' ? '0' : '';
   el.querySelector('.job-status').textContent = statusText(j);
   const actions = el.querySelector('.job-actions');
   actions.hidden = j.state !== 'done' || missing || !j.file;
-  el.querySelector('.play').hidden = j.count > 1 || j.folder === 'photo';
+  el.querySelector('.play').hidden = j.count > 1 || j.folder === 'photo' || isPlaylist(j);
+  el.querySelector('.show').textContent = isPlaylist(j) ? 'Deschide folderul' : 'Arată fișierul';
+  fillPieces(el, j);
   const x = el.querySelector('.job-x');
   x.hidden = j.state === 'done'; // cele reușite rămân în istoric
   x.title = isLive(j) ? 'Anulează' : 'Scoate din listă';
   x.setAttribute('aria-label', x.title);
+}
+
+// Playlist: clipul de acum și (la cerere) lista tuturor clipurilor, cu starea fiecăruia.
+function fillPieces(el, j) {
+  const now = el.querySelector('.job-now');
+  const toggle = el.querySelector('.pl-toggle');
+  const list = el.querySelector('.pl-pieces');
+  const pl = isPlaylist(j) && j.entries;
+  const cur = pl && j.state === 'running' && j.entries[j.current];
+  now.hidden = !cur;
+  if (cur) now.textContent = `▶ ${cur.title}`;
+  toggle.hidden = !pl;
+  const open = pl && openPieces.has(j.id);
+  list.hidden = !open;
+  if (!pl) return;
+  toggle.textContent = open ? 'Ascunde clipurile' : `Vezi clipurile (${j.entries.length})`;
+  if (!open) return;
+  list.innerHTML = '';
+  for (const e of j.entries) {
+    const row = document.createElement('span');
+    const mark = { done: ['ok', '✓'], error: ['bad', '✕'], running: ['now', '▶'] }[e.state] || ['', '·'];
+    row.className = mark[0];
+    row.textContent = `${mark[1]} ${e.title}` + (e.state === 'error' ? ` – ${e.error}` : '');
+    list.appendChild(row);
+  }
 }
 
 // Ordinea: în curs, în așteptare, apoi cele terminate (cele mai noi primele; din istoric doar ultimele 5, restul la „Vezi tot”).
@@ -434,7 +488,7 @@ function renderJobs() {
   const waiting = all.filter((j) => j.state === 'waiting');
   const finished = [
     ...all.filter((j) => j.state === 'error' || j.state === 'done'),
-    ...history.filter((h) => !live.has(h.id)),
+    ...history.filter((h) => !live.has(h.id) && !(h.group && live.has(h.group))), // piesele unui playlist din listă stau în cardul lui
   ].sort((a, b) => (b.doneAt || b.addedAt || 0) - (a.doneAt || a.addedAt || 0));
   const shown = showAllHistory ? finished : finished.slice(0, HISTORY_SHOWN);
   const list = [...running, ...waiting, ...shown];
@@ -468,11 +522,17 @@ async function checkFiles(list) {
   if (ok.some((x) => !x)) renderJobs();
 }
 
+async function refreshHistory() {
+  history = (await api.queueState()).history;
+  renderJobs();
+}
+
 function onQueue(j) {
   if (j.state === 'canceled' || j.state === 'removed') live.delete(j.id);
   else live.set(j.id, j);
+  if (isPlaylist(j) && !isLive(j)) refreshHistory(); // piesele lui au intrat în istoric (în procesul principal)
   if (j.state === 'done') {
-    history = [{ ...j }, ...history.filter((h) => h.id !== j.id)];
+    if (!isPlaylist(j)) history = [{ ...j }, ...history.filter((h) => h.id !== j.id)];
     fileExists.set(j.file, true);
     if (!state.settings.folderChosen) {
       state.settings.folderChosen = true;
@@ -536,12 +596,16 @@ async function startDownload() {
   if (links.length === 1) {
     const acc = accountFromText(text);
     if (acc) return openProfile(acc.user, acc.platform);
+    // playlist: linkul lui sau „Tot playlistul” ales la un clip din playlist → lista cu bife
+    if (ytPlaylistId(text) && (isPlaylistOnly(text) || state.settings.playlistMode === 'all')) return openPlaylist(text);
   }
   const found = links.map((l) => ({ url: l, p: detectPlatform(l) }));
-  const yt = found.filter((x) => x.p === 'youtube');
+  const lists = found.filter((x) => x.p === 'youtube' && isPlaylistOnly(x.url)); // playlisturile se deschid câte unul
+  const yt = found.filter((x) => x.p === 'youtube' && !isPlaylistOnly(x.url));
   const gallery = found.filter((x) => x.p === 'instagram' || x.p === 'tiktok');
-  if (!yt.length && !gallery.length) return note('Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.', true);
-  if (!yt.length && gallery.length === 1) return openPost(gallery[0].url, gallery[0].p); // întâi previzualizarea, descarci doar dacă vrei
+  if (!yt.length && !gallery.length && !lists.length) return note('Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.', true);
+  if (!yt.length && !lists.length && gallery.length === 1) return openPost(gallery[0].url, gallery[0].p);
+  if (!yt.length && lists.length + gallery.length === 1) return openPlaylist(lists[0].url); // întâi previzualizarea, descarci doar dacă vrei
   const fmt = PLATFORMS.youtube.formats.find((f) => f.id === state.settings.formats.youtube) || PLATFORMS.youtube.formats[0];
   let added = 0;
   let error = '';
@@ -551,11 +615,12 @@ async function startDownload() {
     else error = r.message;
   }
   const skipped = found.length - yt.length;
-  ui.url.value = skipped && gallery.length ? gallery.map((x) => x.url).join(' ') : '';
+  const later = [...lists, ...gallery];
+  ui.url.value = skipped && later.length ? later.map((x) => x.url).join(' ') : '';
   onLinkChanged();
   if (error && !added) return note(error, true);
-  if (skipped) note(gallery.length
-    ? `${added ? `${added} ${added === 1 ? 'clip a intrat' : 'clipuri au intrat'} în coadă. ` : ''}Linkurile de Instagram și TikTok se deschid câte unul – lasă unul singur în câmp și apasă săgeata.`
+  if (skipped) note(later.length
+    ? `${added ? `${added} ${added === 1 ? 'clip a intrat' : 'clipuri au intrat'} în coadă. ` : ''}Playlisturile și linkurile de Instagram și TikTok se deschid câte unul – lasă unul singur în câmp și apasă săgeata.`
     : `${skipped === 1 ? 'Un link nu a fost recunoscut' : `${skipped} linkuri nu au fost recunoscute`} și a${skipped === 1 ? '' : 'u'} fost sărit${skipped === 1 ? '' : 'e'}.`);
   else if (added > 1) note(`${added} clipuri au intrat în coadă – se descarcă pe rând.`);
   ui.url.focus();
@@ -596,6 +661,138 @@ document.addEventListener('drop', (e) => {
   ui.url.value = text.trim();
   onLinkChanged();
   startDownload();
+});
+
+// ---------- Playlist YouTube: lista clipurilor, cu bife; descărcarea e un singur card în „Descărcări” ----------
+// Același test ca în motor: Mix-urile (RD…), „Îmi place” (LL) și „Vizionează mai târziu” (WL) nu se pot citi.
+function ytPlaylistId(text) {
+  const t = String(text || '').trim();
+  if (!/^(https?:\/\/)?((www|m|music)\.)?youtube\.com\//i.test(t)) return '';
+  const m = t.match(/[?&]list=([\w-]{10,})/);
+  return m && !/^(RD|LL|WL|UL)/.test(m[1]) ? m[1] : '';
+}
+const isPlaylistOnly = (text) => /youtube\.com\/playlist\?/i.test(text) && !!ytPlaylistId(text);
+const plCounts = new Map(); // id playlist → câte clipuri are (citit în fundal, pentru „Tot playlistul (8)”)
+let plView = null; // { pl: { id, title, channel, entries }, selected: Set }
+
+// Sub câmp: alegerea „Doar clipul / Tot playlistul”, doar la un link de clip care face parte dintr-un playlist.
+function renderPlChoice() {
+  const text = ui.url.value.trim();
+  const id = !/\s/.test(text) && ytPlaylistId(text);
+  const show = !!id && !isPlaylistOnly(text);
+  ui.plChoice.hidden = !show;
+  if (!show) return;
+  const mode = state.settings.playlistMode || 'clip';
+  ui.plChoice.querySelectorAll('[data-pl-mode]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.plMode === mode);
+    b.setAttribute('aria-checked', b.dataset.plMode === mode);
+  });
+  ui.plCount.textContent = plCounts.has(id) ? ` (${plCounts.get(id)})` : '';
+  if (!plCounts.has(id) && !api.captureMode) {
+    plCounts.set(id, null); // o singură citire
+    api.ytPlaylist(text).then((r) => {
+      if (r.ok) plCounts.set(id, r.playlist.entries.length);
+      else plCounts.delete(id);
+      if (ytPlaylistId(ui.url.value) === id) ui.plCount.textContent = r.ok ? ` (${r.playlist.entries.length})` : '';
+    });
+  }
+}
+ui.plChoice.querySelectorAll('[data-pl-mode]').forEach((b) =>
+  b.addEventListener('click', async () => {
+    state.settings.playlistMode = b.dataset.plMode;
+    renderPlChoice();
+    state.settings = await api.setPref('playlistMode', b.dataset.plMode);
+    ui.url.focus();
+  }));
+
+async function openPlaylist(url) {
+  if (reading) return;
+  reading = true;
+  ui.go.disabled = true;
+  note('Se citește playlistul…');
+  const r = await api.ytPlaylist(url);
+  reading = false;
+  ui.go.disabled = false;
+  if (!r.ok) return note(r.message, true);
+  note('');
+  ui.url.value = '';
+  onLinkChanged();
+  showPlaylist(r.playlist);
+}
+
+function showPlaylist(pl) {
+  // bifate: toate, în afară de cele indisponibile și de cele descărcate deja (decizia lui Alex)
+  const selected = new Set(pl.entries.filter((e) => e.available && !e.prev).map((e) => e.id));
+  plView = { pl, selected };
+  plCounts.set(pl.id, pl.entries.length);
+  ui.playlist.hidden = false;
+  ui.plCover.src = pl.entries[0]?.thumb || '';
+  ui.plTitle.textContent = pl.title;
+  ui.plList.innerHTML = '';
+  for (const e of pl.entries) {
+    const row = document.createElement('label');
+    row.className = 'pl-row' + (e.available ? '' : ' off');
+    row.innerHTML = '<input type="checkbox"><span class="pl-n"></span><img alt="" loading="lazy" referrerpolicy="no-referrer"><span class="pl-text"><span class="pl-title"></span><span class="pl-sub"></span></span>';
+    const box = row.querySelector('input');
+    box.checked = selected.has(e.id);
+    box.disabled = !e.available;
+    box.addEventListener('change', () => {
+      if (box.checked) selected.add(e.id);
+      else selected.delete(e.id);
+      renderPlInfo();
+    });
+    row.querySelector('.pl-n').textContent = e.index;
+    if (api.captureMode) row.querySelector('img').loading = 'eager';
+    if (e.available) row.querySelector('img').src = e.thumb;
+    row.querySelector('.pl-title').textContent = e.available ? e.title : 'Clip indisponibil (privat sau șters)';
+    const sub = row.querySelector('.pl-sub');
+    sub.textContent = [e.channel, e.duration && fmtDuration(e.duration)].filter(Boolean).join(' · ');
+    if (e.prev) sub.insertAdjacentHTML('beforeend', `${sub.textContent ? ' · ' : ''}<b>${e.prev.inQueue ? '… e deja în coadă' : `✓ descărcat pe ${fmtDate(e.prev.date)}`}</b>`);
+    ui.plList.appendChild(row);
+  }
+  ui.plList.scrollTop = 0;
+  renderPlInfo();
+  if (!api.captureMode) ui.playlist.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// Ce și unde se salvează, spus concret (formatul ales pe fila YouTube).
+function renderPlInfo() {
+  if (!plView) return;
+  const { pl, selected } = plView;
+  const f = PLATFORMS.youtube.formats.find((x) => x.id === state.settings.formats.youtube) || PLATFORMS.youtube.formats[0];
+  const n = pl.entries.length;
+  ui.plSub.textContent = [pl.channel, `${n} ${n === 1 ? 'clip' : 'clipuri'}`].filter(Boolean).join(' · ');
+  const label = { mp3: 'MP3 320 kbps', mp4: 'MP4', original: 'M4A' }[f.id];
+  ui.plInfo.textContent = `Se salvează ca ${label}, în ${shortPath(state.settings.folders[f.kind]).split('  ›  ').pop()}  ›  ${pl.title}`;
+  ui.plGo.textContent = `Descarcă (${selected.size})`;
+  ui.plGo.disabled = !selected.size;
+}
+
+function setAllPl(on) {
+  if (!plView) return;
+  ui.plList.querySelectorAll('.pl-row').forEach((row, i) => {
+    const e = plView.pl.entries[i];
+    if (!e.available) return;
+    row.querySelector('input').checked = on;
+    if (on) plView.selected.add(e.id);
+    else plView.selected.delete(e.id);
+  });
+  renderPlInfo();
+}
+ui.plAllOn.addEventListener('click', () => setAllPl(true));
+ui.plAllOff.addEventListener('click', () => setAllPl(false));
+ui.plClose.addEventListener('click', closePlaylist);
+function closePlaylist() {
+  plView = null;
+  ui.playlist.hidden = true;
+}
+ui.plGo.addEventListener('click', async () => {
+  if (!plView || !plView.selected.size) return;
+  const { pl, selected } = plView;
+  const r = await api.queuePlaylist(pl.id, [...selected], state.settings.formats.youtube);
+  if (!r.ok) return note(r.message, true);
+  closePlaylist();
+  note(`„${pl.title}” a intrat în coadă: ${selected.size} ${selected.size === 1 ? 'clip' : 'clipuri'}, pe rând.`);
 });
 
 // ---------- Profilul de Instagram: scrii numele contului → story-uri, momente evidențiate, postări ----------
@@ -986,6 +1183,8 @@ if (api.captureMode) {
     showTheme(theme);
     showEngine({ state: 'ready' });
     live.clear();
+    closePlaylist();
+    openPieces.clear();
     history = [];
     fileExists.clear();
     showAllHistory = false;
@@ -1041,6 +1240,33 @@ if (api.captureMode) {
       return;
     }
     if (name === 'gol' || name === 'tiktok' || name === 'instagram') return;
+    // playlist demonstrativ: jurnalele de producție ale filmului deschis „WING IT!” (Blender Studio)
+    const PL = 'PLav47HAVZMjkgw-ueySUvvq1aynJ4s7ry';
+    const plEntries = [['p6ESaby2KDA', 'Developing the 2D look of Wing It!', 58], ['vFeyjmKdAFU', 'WING IT! Production Log 07 (Pet Projects)', 858],
+      ['8Q_t7qXfrjs', 'WING IT! Production Log 06 (Pet Projects)', 587], ['Wq-hWGIYhvo', 'WING IT! Production Log 05 (Pet Projects)', 657],
+      ['BH5Evxcf9Ks', 'WING IT! Production Log 04 (Pet Projects)', 579], ['Ri_uMEswdn8', 'WING IT! Production Log 03 (Pet Projects)', 663],
+      ['xxxxxxxxxxx', '[Private video]', 0], ['JrhK5fkjadk', 'WING IT! Production Log 02 - Road Bumps & Workarounds!', 742],
+      ['O-DEMvBvnhk', 'WING IT! Production Log 01 - It Begins!', 769]]
+      .map(([id, title, duration], i) => ({ id, index: i + 1, url: `https://www.youtube.com/watch?v=${id}`, title, duration, channel: 'Blender Studio', thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, available: duration > 0 }));
+    const plDemo = { id: PL, title: 'WING IT! Production Logs', channel: 'Blender Studio', entries: plEntries };
+    if (name === 'playlist-link') {
+      plCounts.set(PL, plEntries.length);
+      state.settings.playlistMode = 'all';
+      ui.url.value = `https://www.youtube.com/watch?v=p6ESaby2KDA&list=${PL}`;
+      return onLinkChanged();
+    }
+    if (name === 'playlist') {
+      plEntries[7].prev = { date: Date.now() - 2 * 86400000, format: 'mp3' };
+      plEntries[8].prev = { date: Date.now() - 2 * 86400000, format: 'mp3' };
+      return showPlaylist(plDemo);
+    }
+    if (name === 'playlist-coada') {
+      const entries = plEntries.filter((e) => e.available && e.index < 8).map((e, i) => ({ ...e, state: i < 3 ? 'done' : i === 3 ? 'running' : 'waiting' }));
+      live.set('p1', { id: 'p1', type: 'playlist', platform: 'youtube', format: 'mp3', title: plDemo.title, channel: plDemo.channel, thumb: entries[0].thumb,
+        entries, current: 3, state: 'running', progress: { stage: 'download', percent: 0.4, speed: 2.8 * 1048576, eta: 6 } });
+      openPieces.add('p1');
+      return renderJobs();
+    }
     ui.url.value = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
     onLinkChanged();
     if (name === 'link') return;

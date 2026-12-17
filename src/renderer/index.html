@@ -51,6 +51,13 @@
     </form>
 
     <p class="note" id="note" role="status" aria-live="polite"></p>
+    <div class="pl-choice" id="plChoice" hidden>
+      <span>Linkul e dintr-un playlist:</span>
+      <div class="chips" role="radiogroup" aria-label="Ce descarci din playlist">
+        <button type="button" class="chip" data-pl-mode="clip" role="radio">Doar clipul</button>
+        <button type="button" class="chip" data-pl-mode="all" role="radio">Tot playlistul<span id="plCount"></span></button>
+      </div>
+    </div>
 
     <section class="block">
       <h2 class="label">Ce vrei să descarci?</h2>
@@ -68,6 +75,26 @@
         <div class="chips" id="qualityChips" role="radiogroup" aria-label="Calitatea video"></div>
         <span class="q-note">Maximă = cea mai bună calitate care merge peste tot (de obicei 1080p)</span>
       </div>
+    </section>
+
+    <section class="profile playlist" id="playlist" hidden>
+      <div class="p-head">
+        <img class="pl-cover" id="plCover" alt="" referrerpolicy="no-referrer">
+        <div class="p-names">
+          <div class="p-name" id="plTitle"></div>
+          <div class="p-user" id="plSub"></div>
+        </div>
+        <button type="button" class="ghost" id="plClose">Închide</button>
+      </div>
+      <div class="pl-tools">
+        <span id="plInfo"></span>
+        <span class="jobs-links">
+          <button type="button" class="link-btn" id="plAllOn">Bifează tot</button>
+          <button type="button" class="link-btn" id="plAllOff">Debifează tot</button>
+        </span>
+      </div>
+      <div class="pl-list" id="plList"></div>
+      <div class="p-actions"><button type="button" class="solid" id="plGo">Descarcă</button></div>
     </section>
 
     <section class="jobs-block" id="jobsBlock" hidden>
