@@ -16,7 +16,7 @@ const PLATFORMS = {
     name: 'YouTube',
     ready: true,
     re: /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/|playlist\?|@|channel\/|c\/|user\/)|youtu\.be\/)\S+/i,
-    placeholder: 'Lipește linkul clipului, al playlistului sau al canalului (ex. @canal)',
+    placeholder: 'Lipește linkul clipului, al playlistului sau al canalului (ex. @numecanal)',
     formats: [
       { id: 'mp3', kind: 'audio', name: 'Audio MP3', sub: '320 kbps, cu copertă și titlu', ready: true },
       { id: 'mp4', kind: 'video', name: 'Video MP4', sub: 'merge pe orice telefon, TV sau calculator', ready: true, quality: true },

@@ -12,13 +12,13 @@
 - Ghidul are pașii de instalare pe Mac (inclusiv „Deschide oricum”) și explică versiunile noi.
 
 ## v0.9.0 – 17.12.2026 · Canale YouTube
-- **Linkul unui canal** (`youtube.com/@canal`) sau doar **@canal**, scris pe fila YouTube, deschide pagina canalului: poza, numele și filele **Clipuri · Shorts · Playlisturi**.
+- **Linkul unui canal** (`youtube.com/@numecanal`) sau doar **`@numecanal`**, scris pe fila YouTube, deschide pagina canalului: poza, numele și filele **Clipuri · Shorts · Playlisturi**.
 - Clipurile apar într-o **grilă cu bife**, câte 30, cu **Mai multe** pentru restul. La deschidere nu e nimic bifat; **Bifează tot** bifează ce e încărcat în fila deschisă.
 - Bifele rămân când treci de la Clipuri la Shorts, așa că poți alege din amândouă deodată. Ce ai descărcat deja are ✓ și data.
 - **Descarcă (n)** pune clipurile alese în coadă, pe **un singur card**, într-un **subfolder cu numele canalului**. Canalul rămâne deschis, ca să mai alegi.
 - **Playlisturi**: clic pe un playlist al canalului îi deschide lista cu bife.
-- Linkul filei Shorts sau Playlisturi (`youtube.com/@canal/shorts`) deschide canalul direct pe fila aceea.
-- **@nume** pe fila YouTube înseamnă acum un canal YouTube. Pentru un cont de Instagram, scrie numele pe fila Instagram.
+- Linkul filei Shorts sau Playlisturi (`youtube.com/@numecanal/shorts`) deschide canalul direct pe fila aceea.
+- **`@numecanal`** pe fila YouTube înseamnă acum un canal YouTube. Pentru un cont de Instagram, scrie numele pe fila Instagram.
 
 ## v0.8.0 – 17.12.2026 · Playlisturi YouTube
 - **Linkul unui playlist** deschide lista clipurilor: miniatură, titlu, durată și o bifă pentru fiecare. **Descarcă (n)** le pune în coadă.
@@ -61,7 +61,7 @@
 - **Logo-ul orizontal** din colțul din stânga sus e cel actualizat din kitul de brand.
 
 ## v0.5.1 – 15.12.2026
-- Bara de Instagram arată acum **„Conectat la Instagram ca @cont”**. Numele e cel scris la login, dacă te conectezi cu numele de utilizator (nu cu email sau telefon).
+- Bara de Instagram arată acum **„Conectat la Instagram ca `@numecont`”**. Numele e cel scris la login, dacă te conectezi cu numele de utilizator (nu cu email sau telefon).
   Aplicația nu mai face nicio cerere în plus către Instagram pentru el. Dacă erai deja conectat, apasă o dată „Deconectează” și „Conectează-te”.
 
 ## v0.5.0 – 15.12.2026 · Instagram

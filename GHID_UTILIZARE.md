@@ -43,7 +43,7 @@ Instalezi versiunea nouă peste cea veche (pe Mac, o tragi din nou în **Aplica�
 De sus în jos:
 - **Sus, în dreapta**: butonul **Ajutor** (acest ghid) și comutatorul de temă ☀ / ☾.
 - **Platforma**: YouTube, Instagram sau TikTok. Când lipești un link, fila potrivită se alege singură.
-- **Câmpul pentru link**, cu butonul **Lipește**. Pe fila YouTube poți scrie și numele unui canal, de exemplu `@canal`.
+- **Câmpul pentru link**, cu butonul **Lipește**. Pe fila YouTube poți scrie și numele unui canal, de exemplu `@numecanal`.
 - **Ce vrei să descarci?**: formatul (pe YouTube: Audio MP3, Video MP4 sau Audio original; pe Instagram și TikTok: Postarea întreagă sau Doar sunetul). Îl alegi o dată și aplicația îl ține minte.
 - Sub formate apare lista **Descărcări**: cea în curs, cele care așteaptă și ultimele descărcări (istoricul).
 - **Secțiunile își schimbă locul după ce faci.** Cea cu care lucrezi acum urcă imediat sub formate:
@@ -113,7 +113,7 @@ Aplicația ține minte ce ai ales ultima dată.
 - Mix-urile făcute automat de YouTube („Mix – …”) nu se pot citi ca playlist; la ele se descarcă doar clipul.
 
 ## 6. Canale YouTube
-**Linkul unui canal** (de exemplu `youtube.com/@canal`) sau doar **@canal**, scris pe fila YouTube: apasă săgeata.
+**Linkul unui canal** (de exemplu `youtube.com/@numecanal`) sau doar **`@numecanal`**, scris pe fila YouTube: apasă săgeata.
 Se deschide pagina canalului, cu poza, numele și trei file:
 
 ![Canalul YouTube](docs/capturi/canal.png)
@@ -130,7 +130,7 @@ Cum alegi:
 - Apasă **Descarcă (n)**. Clipurile intră în coadă pe **un singur card**, ca la playlist, și ajung într-un **subfolder cu numele canalului**.
   Canalul rămâne deschis, ca să mai poți alege și altele; cele trimise apar „în coadă”.
 
-Dacă linkul e chiar al filei Shorts sau Playlisturi (`youtube.com/@canal/shorts`), canalul se deschide direct pe fila aceea.
+Dacă linkul e chiar al filei Shorts sau Playlisturi (`youtube.com/@numecanal/shorts`), canalul se deschide direct pe fila aceea.
 
 ## 7. Mai multe descărcări: coada și istoricul
 ![Coada de descărcări](docs/capturi/coada.png)
@@ -181,7 +181,7 @@ La Instagram, aplicația **nu descarcă nimic automat**: întâi îți arată po
 Instagram nu mai lasă pe nimeni să vadă story-uri, profiluri sau poze fără cont. De aceea, la prima folosire:
 1. Pe fila **Instagram**, apasă **Conectează-te**.
 2. Se deschide pagina oficială de login Instagram. Te conectezi acolo, iar aplicația nu vede parola.
-3. Fereastra se închide singură, iar bara arată **Conectat la Instagram ca @cont** (numele apare dacă te-ai conectat cu numele de utilizator, nu cu email sau telefon). Conectarea rămâne ținută minte.
+3. Fereastra se închide singură, iar bara arată **Conectat la Instagram ca `@numecont`** (numele apare dacă te-ai conectat cu numele de utilizator, nu cu email sau telefon). Conectarea rămâne ținută minte.
 
 ![Conectarea la Instagram](docs/capturi/instagram.png)
 
@@ -254,7 +254,7 @@ Funcționează exact ca Instagram, dar **fără cont**: TikTok arată liber con�
 | „Linkul nu pare să fie de pe YouTube, TikTok sau Instagram.” | Copiază din nou linkul (din bara browserului sau din „Distribuie”). |
 | „Clipul este privat / nu este disponibil.” | Clipul nu poate fi descărcat de nimeni. |
 | „Playlistul nu există, e privat sau nu poate fi citit.” | Playlistul trebuie să fie public sau nelistat. Mix-urile făcute de YouTube nu se pot citi. |
-| „Canalul nu există pe YouTube.” | Verifică numele: e cel de după @ din adresa canalului (de exemplu `youtube.com/@canal`). |
+| „Canalul nu există pe YouTube.” | Verifică numele: e cel de după @ din adresa canalului (de exemplu `youtube.com/@numecanal`). |
 | „Nu există conexiune la internet…” | Verifică internetul și încearcă din nou. |
 | „YouTube cere confirmarea că nu ești robot.” | Așteaptă câteva minute și încearcă din nou. |
 | „Instagram limitează temporar descărcările.” | Instagram a observat prea multe cereri. Încearcă din nou peste câteva minute. |
