@@ -5,7 +5,7 @@ const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, Menu, nativeImage
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { Engine, isYouTubeUrl, planDownload } = require('./engine');
+const { Engine, isYouTubeUrl, planDownload, playlistId, isPlaylistOnly, safeFileName } = require('./engine');
 const { migrateProfile, migrateFolders, OLD_NAME, NEW_NAME } = require('./migrare');
 const { Instagram } = require('./instagram');
 const { Instagram: InstagramEngine, isInstagramUrl, baseName, fileNames } = require('./engine-instagram');
@@ -153,7 +153,8 @@ async function waitEngine() {
 }
 
 // ---------- Descărcarea (rulată de coadă, una câte una) ----------
-async function downloadYouTube(url, format, send) {
+// extra: { outDir, album, track } pentru piesele dintr-un playlist (subfolderul playlistului, albumul, numărul piesei)
+async function downloadYouTube(url, format, send, extra = {}) {
   const fmt = FORMATS[format];
   if (!fmt) throw new Error('Formatul ales nu este disponibil încă.');
   if (!isYouTubeUrl(url)) throw new Error('Linkul nu pare să fie un clip YouTube.');
@@ -161,11 +162,11 @@ async function downloadYouTube(url, format, send) {
     send({ stage: 'info' });
     await waitEngine();
     const meta = await engine.info(url);
-    const opts = { maxHeight: QUALITIES[settings.quality] || 0 };
+    const opts = { maxHeight: QUALITIES[settings.quality] || 0, album: extra.album, track: extra.track };
     const plan = planDownload(meta.formats, fmt.kind, opts);
     const { formats, ...shown } = meta; // lista formatelor rămâne aici
     send({ stage: 'meta', meta: shown, format, choice: { height: plan.height, fps: plan.fps, size: plan.size, abr: plan.abr, convert: !!plan.convert } });
-    const res = await engine.download(meta, fmt.kind, settings.folders[fmt.folder], opts, (p) => send({ stage: p.phase, ...p }));
+    const res = await engine.download(meta, fmt.kind, extra.outDir || settings.folders[fmt.folder], opts, (p) => send({ stage: p.phase, ...p }));
     if (!settings.folderChosen) {
       settings.folderChosen = true; // a văzut unde ajung fișierele; indicația nu mai e necesară
       saveSettings();
@@ -382,11 +383,17 @@ function taskbar() {
   const r = queue.running;
   if (!r) return win.setProgressBar(-1);
   const p = r.progress || {};
+  if (r.type === 'playlist') {
+    // tot playlistul: piesele gata + cât din piesa curentă
+    const n = r.entries.length;
+    return win.setProgressBar(Math.min(1, ((r.current || 0) + (p.stage === 'download' ? p.percent || 0 : 0)) / n) || 2);
+  }
   if (p.stage === 'download' && p.percent > 0) win.setProgressBar(Math.min(1, p.percent));
   else win.setProgressBar(2); // fără procent (citire, conversie): bara „în lucru”
 }
 
 async function runJob(job, update) {
+  if (job.type === 'playlist') return runPlaylist(job, update);
   // mesajele motoarelor → cardul din listă
   const send = (m) => {
     if (m.stage === 'meta') {
@@ -412,6 +419,47 @@ async function runJob(job, update) {
   return res;
 }
 
+// Un playlist = un singur card în listă; piesele se descarcă pe rând în subfolderul playlistului
+// și fiecare ajunge separat în istoric (cu „Ai mai descărcat asta…” ca la orice clip).
+async function runPlaylist(job, update) {
+  const fmt = FORMATS[job.format];
+  const dir = path.join(settings.folders[fmt.folder], safeFileName(job.title));
+  let done = 0;
+  let existed = 0;
+  let firstError = '';
+  for (const [i, e] of job.entries.entries()) {
+    if (job.canceling) throw new Error('Anulat');
+    e.state = 'running';
+    update({ current: i, progress: { stage: 'info' } });
+    const send = (m) => {
+      if (m.stage === 'meta') {
+        e.title = m.meta.fileBase;
+        update({ current: i, progress: { stage: 'meta' } });
+      } else if (m.stage !== 'done') update({ current: i, progress: m });
+    };
+    try {
+      const res = await downloadYouTube(e.url, job.format, send, { outDir: dir, album: job.title, track: e.index });
+      e.state = 'done';
+      e.file = res.file;
+      done++;
+      if (res.existed) existed++;
+      queue.remember({
+        id: `${job.id}-${e.index}`, group: job.id, state: 'done', keys: [youtubeKey(e.url)], platform: 'youtube', format: job.format,
+        url: e.url, title: e.title, channel: e.channel, duration: e.duration, thumb: e.thumb, file: res.file, folder: fmt.folder,
+        count: 1, existed: res.existed, doneAt: Date.now(),
+      });
+    } catch (err) {
+      if (job.canceling) throw err;
+      e.state = 'error';
+      e.error = err.message;
+      firstError ||= err.message;
+    }
+    update({ current: i + 1, progress: { stage: 'info' } });
+  }
+  if (!done) throw new Error(firstError || 'Nicio piesă nu s-a putut descărca.');
+  return { file: dir, folder: fmt.folder, count: done, existed: existed === done, failed: job.entries.length - done };
+}
+
 // Miniatura din istoric: 160 px, păstrată în istoric ca imagine mică (adresele Instagram/TikTok expiră).
 async function shrinkThumb(job) {
   const src = job.thumb;
@@ -434,6 +482,7 @@ ipcMain.handle('queue-state', () => queue.snapshot());
 ipcMain.handle('queue-add', (e, url, format) => result(async () => {
   const link = String(url || '').trim();
   if (!isYouTubeUrl(link)) throw new Error('Linkul nu pare să fie un clip YouTube.');
+  if (isPlaylistOnly(link)) throw new Error('Linkul e un playlist: deschide-l singur în câmp ca să alegi clipurile.');
   if (!FORMATS[format]) throw new Error('Formatul ales nu este disponibil.');
   return { job: queue.add({ platform: 'youtube', format, url: link, title: link, keys: [youtubeKey(link)] }) };
 }));
@@ -449,6 +498,43 @@ ipcMain.handle('queue-items', (e, ids, format) => result(async () => {
       platform: first.platform || 'instagram', format, ids: list, keys: itemKeys(items),
       title: first.saveName || baseName(first), channel: '@' + first.username, thumb: first.thumb,
       summary: InstagramEngine.summary(items.filter((i) => i.kind !== 'audio')),
+    }),
+  };
+}));
+// Playlist YouTube: lista clipurilor (citită o dată, ținută minte 10 minute)
+const playlists = new Map(); // id → { at, pl }
+async function readPlaylist(listId) {
+  const c = playlists.get(listId);
+  if (c && Date.now() - c.at < 10 * 60 * 1000) return c.pl;
+  await waitEngine();
+  let pl;
+  try {
+    pl = await engine.playlist(listId);
+  } catch (e) {
+    throw new Error(/does not exist|unviewable|not exist/i.test(e.message) ? 'Playlistul nu există, e privat sau nu poate fi citit.' : e.message);
+  }
+  if (!pl.entries.length) throw new Error('Playlistul e gol.');
+  playlists.set(listId, { at: Date.now(), pl });
+  return pl;
+}
+ipcMain.handle('yt-playlist', (e, url) => result(async () => {
+  const id = playlistId(url);
+  if (!id) throw new Error('Linkul nu conține un playlist care se poate citi.');
+  const pl = await readPlaylist(id);
+  // descărcate deja? → bifa ✓ și clipul rămâne nebifat (decizia lui Alex)
+  return { playlist: { ...pl, entries: pl.entries.map((x) => ({ ...x, prev: queue.findPrevious([youtubeKey(x.url)], null) })) } };
+}));
+ipcMain.handle('queue-playlist', (e, listId, ids, format) => result(async () => {
+  const pl = await readPlaylist(String(listId));
+  if (!FORMATS[format]) throw new Error('Formatul ales nu este disponibil.');
+  const want = new Set((Array.isArray(ids) ? ids : []).map(String));
+  const entries = pl.entries.filter((x) => x.available && want.has(x.id)).map((x) => ({ ...x, state: 'waiting' }));
+  if (!entries.length) throw new Error('Alege cel puțin un clip.');
+  return {
+    job: queue.add({
+      type: 'playlist', platform: 'youtube', format, title: pl.title, channel: pl.channel, thumb: entries[0].thumb,
+      url: `https://www.youtube.com/playlist?list=${pl.id}`, entries, current: 0, noHistory: true,
+      keys: entries.map((x) => youtubeKey(x.url)),
     }),
   };
 }));
@@ -500,7 +586,8 @@ const ownFile = (file) => {
 };
 ipcMain.handle('show-file', (e, file) => {
   const f = ownFile(file);
-  if (f) shell.showItemInFolder(f);
+  if (f && fs.statSync(f).isDirectory()) shell.openPath(f); // playlist: se deschide subfolderul lui
+  else if (f) shell.showItemInFolder(f);
 });
 ipcMain.handle('play-file', (e, file) => {
   const f = ownFile(file);

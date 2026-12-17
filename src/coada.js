@@ -8,7 +8,7 @@ const { EventEmitter } = require('events');
 
 const HISTORY_LIMIT = 200;
 // Ce se păstrează din fiecare descărcare reușită (fără progres și alte detalii de moment)
-const KEEP = ['id', 'state', 'keys', 'platform', 'format', 'url', 'title', 'channel', 'duration', 'choice', 'thumb', 'summary', 'file', 'folder', 'count', 'existed', 'doneAt'];
+const KEEP = ['id', 'group', 'state', 'keys', 'platform', 'format', 'url', 'title', 'channel', 'duration', 'choice', 'thumb', 'summary', 'file', 'folder', 'count', 'existed', 'doneAt'];
 
 class Queue extends EventEmitter {
   /**
@@ -97,7 +97,7 @@ class Queue extends EventEmitter {
       const res = await this.runJob(j, update);
       if (j.canceling) throw new Error('Anulat');
       Object.assign(j, res, { state: 'done', doneAt: Date.now(), progress: null });
-      this.remember(j);
+      if (!j.noHistory) this.remember(j); // playlist: în istoric intră piesele, una câte una
     } catch (e) {
       if (j.canceling) {
         j.state = 'canceled';
@@ -113,6 +113,7 @@ class Queue extends EventEmitter {
     this.pump();
   }
 
+  /** Ține minte o descărcare reușită (și piesele dintr-un playlist, cu group = id-ul playlistului). */
   remember(j) {
     const entry = Object.fromEntries(KEEP.filter((k) => j[k] !== undefined).map((k) => [k, j[k]]));
     this.history = [entry, ...this.history.filter((h) => h.id !== j.id)].slice(0, HISTORY_LIMIT);

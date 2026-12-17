@@ -60,6 +60,21 @@ const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gmn-coada-')), 'is
   q.clearHistory();
   assert.strictEqual(make().history.length, 0);
   console.log('✓ coada: „Ai mai descărcat…”, istoricul ținut minte și golit');
+
+  // playlistul: un singur card; în istoric intră piesele, nu playlistul
+  const p = new Queue({
+    historyFile: file,
+    run: async (job) => {
+      for (const id of ['p1', 'p2']) p.remember({ id: `${job.id}-${id}`, group: job.id, state: 'done', keys: [`yt:${id}`], doneAt: Date.now() });
+      return { count: 2 };
+    },
+  });
+  const pl = p.add({ type: 'playlist', noHistory: true, keys: ['yt:p1', 'yt:p2'] });
+  await wait(20);
+  assert.strictEqual(pl.state, 'done');
+  assert.deepStrictEqual(p.history.map((h) => h.group), [pl.id, pl.id]);
+  assert.ok(p.findPrevious(['yt:p2']).date, 'piesa din playlist apare la „Ai mai descărcat…”');
+  console.log('✓ coada: playlistul e un singur card, piesele intră separat în istoric');
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
 })().catch((e) => {
   console.error(e);
