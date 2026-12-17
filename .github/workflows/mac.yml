@@ -30,6 +30,9 @@ jobs:
       # serverele GitHub primesc des „confirmă că nu ești robot” de la YouTube: atunci testul nu oprește installerul
       - run: node scripts/test-motor.js
         continue-on-error: true
+      # Instagram și TikTok: Python-ul propriu + gallery-dl, cât durează pornirea, o citire TikTok
+      - run: node scripts/test-galerie.js
+        continue-on-error: true
       - name: Pornirea programului de descărcare (de trei ori)
         if: always()
         run: for i in 1 2 3; do /usr/bin/time -p bin/yt-dlp-mac/yt-dlp_macos --version; done

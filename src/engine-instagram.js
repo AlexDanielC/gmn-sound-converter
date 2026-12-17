@@ -8,12 +8,22 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const { IS_WIN, EXE, cleanTitle, safeFileName, downloadFile, track, rmQuiet } = require('./engine');
 
 // varianta potrivită sistemului: Windows sau Mac
 const GDL_URL = `https://github.com/gdl-org/builds/releases/latest/download/${{ win32: 'gallery-dl_windows.exe', darwin: 'gallery-dl_macos' }[process.platform] || 'gallery-dl_linux'}`;
 const GDL_API = 'https://api.github.com/repos/gdl-org/builds/releases/latest';
+// Pe Mac, gallery-dl există doar ca fișier „împachetat”: se despachetează la fiecare pornire, iar macOS verifică
+// de fiecare dată ce s-a despachetat (~20 s la fiecare citire). Așa că pe Mac instalăm o singură dată un Python mic
+// și independent (python-build-standalone, ~22 MB), cu gallery-dl în el: macOS îl verifică o singură dată.
+// Python rămâne la versiunea fixată mai jos; gallery-dl vine din aceeași sursă ca pe Windows (codul la zi, cu reparațiile
+// pentru Instagram) și se actualizează la fel: când apare o versiune nouă (verificat săptămânal).
+const IN_PYTHON = process.platform === 'darwin';
+const PY_TAG = '20261215';
+const PY_VER = '3.12.16';
+const PY_URL = () => `https://github.com/astral-sh/python-build-standalone/releases/download/${PY_TAG}/cpython-${PY_VER}%2B${PY_TAG}-${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-apple-darwin-install_only_stripped.tar.gz`;
+const GDL_SRC = 'https://github.com/mikf/gallery-dl/archive/refs/heads/master.zip';
 // gallery-dl are versiuni noi aproape zilnic (≈ 23 MB): verificăm cel mult o dată pe săptămână,
 // plus imediat după o eroare (Instagram își schimbă des site-ul).
 const UPDATE_EVERY = 7 * 24 * 3600 * 1000;
@@ -136,8 +146,16 @@ class Instagram {
    */
   constructor({ binDir, ffmpegPath, engine }) {
     this.binDir = binDir;
-    this.exe = path.join(binDir, 'gallery-dl' + EXE);
-    this.stampFile = path.join(binDir, 'gallery-dl.json'); // { tag, checked }
+    if (IN_PYTHON) {
+      this.pyDir = path.join(binDir, 'python');
+      this.exe = path.join(this.pyDir, 'bin', 'python3');
+      this.pre = ['-s', '-X', 'utf8', '-m', 'gallery_dl']; // fără pachetele utilizatorului, cu text UTF-8
+      this.stampFile = path.join(binDir, 'gallery-dl-mac.json'); // { tag, checked }
+    } else {
+      this.exe = path.join(binDir, 'gallery-dl' + EXE);
+      this.pre = [];
+      this.stampFile = path.join(binDir, 'gallery-dl.json'); // { tag, checked }
+    }
     this.ffmpegPath = ffmpegPath;
     this.engine = engine;
     this.env = { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' };
@@ -154,6 +172,7 @@ class Instagram {
   /** Instalează gallery-dl dacă lipsește și îl actualizează (cel mult o dată pe săptămână, sau force). */
   async ensure({ force = false, onProgress } = {}) {
     fs.mkdirSync(this.binDir, { recursive: true });
+    if (IN_PYTHON) return this.ensurePython({ force, onProgress });
     const st = this.stamp();
     const missing = !fs.existsSync(this.exe);
     if (!missing && !force && Date.now() - (st.checked || 0) < UPDATE_EVERY) return;
@@ -172,12 +191,53 @@ class Instagram {
     fs.writeFileSync(this.stampFile, JSON.stringify({ tag: tag || st.tag || null, checked: Date.now() }));
   }
 
+  /** Mac: Python-ul propriu (o singură dată) + gallery-dl în el (instalat sau actualizat când apare o versiune nouă). */
+  async ensurePython({ force, onProgress }) {
+    const marker = path.join(this.pyDir, 'gallery-dl.ok');
+    const st = this.stamp();
+    const missing = !fs.existsSync(this.exe) || !fs.existsSync(marker);
+    if (!missing && !force && Date.now() - (st.checked || 0) < UPDATE_EVERY) return;
+    if (!fs.existsSync(this.exe)) {
+      const tgz = path.join(this.binDir, 'python.tar.gz');
+      const tmp = this.pyDir + '.nou';
+      rmQuiet(tmp);
+      await downloadFile(PY_URL(), tgz, onProgress);
+      try {
+        fs.mkdirSync(tmp, { recursive: true });
+        const r = spawnSync('/usr/bin/tar', ['-xzf', tgz, '-C', tmp]);
+        if (r.status !== 0) throw new Error('Componenta pentru Instagram și TikTok nu s-a putut despacheta.');
+        rmQuiet(this.pyDir);
+        fs.renameSync(path.join(tmp, 'python'), this.pyDir);
+      } finally {
+        fs.rmSync(tgz, { force: true });
+        rmQuiet(tmp);
+      }
+    }
+    let ver = null;
+    try {
+      ver = (await getJson(GDL_API)).tag_name;
+    } catch {
+      if (!missing) return; // fără internet: rămâne versiunea de acum
+    }
+    if (missing || (ver && ver !== st.tag)) {
+      // prima dată: cu tot ce îi trebuie; la actualizări: doar gallery-dl, din nou
+      const again = fs.existsSync(marker) ? ['--force-reinstall', '--no-deps'] : [];
+      await runProcess(this.exe, ['-s', '-m', 'pip', 'install', '--disable-pip-version-check', '--no-input', '--no-warn-script-location',
+        ...again, GDL_SRC], this.env).catch((e) => {
+        throw new Error(`Componenta pentru Instagram și TikTok nu s-a putut instala (${e.message}).`);
+      });
+      fs.writeFileSync(marker, ver || '');
+    }
+    fs.writeFileSync(this.stampFile, JSON.stringify({ tag: ver || st.tag || null, checked: Date.now() }));
+    fs.rmSync(path.join(this.binDir, 'gallery-dl'), { force: true }); // varianta veche, dintr-un singur fișier (v1.0.0)
+  }
+
   /**
    * Ce conține linkul: lista elementelor (poze și clipuri), în ordinea din postare.
    * @returns {Promise<object[]>} { kind: 'photo'|'video', url, videoUrl, ytdl, ext, num, count, username, ... }
    */
   async list(url, cookies, { extra = [], allowEmpty = false } = {}) {
-    const out = await runProcess(this.exe, ['--config-ignore', '--cookies', cookies, '--simulate', '-j', ...extra, url], this.env)
+    const out = await runProcess(this.exe, [...this.pre, '--config-ignore', '--cookies', cookies, '--simulate', '-j', ...extra, url], this.env)
       .catch((e) => {
         throw new Error(translate('', e.message));
       });
@@ -229,7 +289,7 @@ class Instagram {
    * Dă eroare dacă contul nu există.
    */
   async profile(username, cookies) {
-    const out = await runProcess(this.exe, ['--config-ignore', '--cookies', cookies, '--simulate', '-j',
+    const out = await runProcess(this.exe, [...this.pre, '--config-ignore', '--cookies', cookies, '--simulate', '-j',
       `https://www.instagram.com/${username}/info/`], this.env).catch((e) => {
       throw new Error(translate('', e.message));
     });

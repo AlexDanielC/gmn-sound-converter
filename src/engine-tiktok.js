@@ -17,7 +17,7 @@ const isAvc = (f) => /^(avc|h264)/i.test(f.vcodec || '');
 
 class TikTok extends Instagram {
   async gdl(url, extra = []) {
-    const out = await runProcess(this.exe, ['--config-ignore', '--simulate', '-j', ...extra, url], this.env).catch((e) => {
+    const out = await runProcess(this.exe, [...this.pre, '--config-ignore', '--simulate', '-j', ...extra, url], this.env).catch((e) => {
       throw new Error(translateTT('', e.message));
     });
     try {
