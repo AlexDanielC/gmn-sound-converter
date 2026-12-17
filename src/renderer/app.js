@@ -307,6 +307,24 @@ function showEngine(s) {
 
 // ---------- Descărcările: coada (una câte una, pe rând) și istoricul ----------
 // Cardurile vin din procesul principal (coada); aici doar se afișează.
+// ---------- Ordinea secțiunilor: cea cu care lucrezi acum urcă imediat sub „Ce vrei să descarci?” ----------
+// Deschizi un cont, un canal sau un playlist → panoul lui urcă deasupra listei „Descărcări”.
+// Pornești o descărcare → „Descărcări” urcă deasupra panoului, iar fereastra derulează lin până la ea.
+const formatsBlock = ui.formats.closest('section');
+const homeOrder = [ui.channel, ui.playlist, ui.jobsBlock, ui.profile];
+function bringUp(el) {
+  if (formatsBlock.nextElementSibling !== el) {
+    formatsBlock.after(el);
+    el.classList.remove('moved');
+    void el.offsetWidth; // repornește animația
+    el.classList.add('moved');
+  }
+  if (api.captureMode) return;
+  // „Descărcări” poate fi încă ascunsă (cardul nou vine o clipă mai târziu)
+  requestAnimationFrame(() => setTimeout(() => !el.hidden && el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60));
+}
+const showDownloads = () => bringUp(ui.jobsBlock);
+
 const HISTORY_SHOWN = 5;
 const live = new Map(); // descărcările din sesiunea asta, după id
 let history = []; // descărcările reușite, ținute minte (cele mai noi primele)
@@ -620,6 +638,7 @@ async function startDownload() {
     if (r.ok) added++;
     else error = r.message;
   }
+  if (added) showDownloads();
   const skipped = found.length - yt.length;
   const later = [...lists, ...gallery];
   ui.url.value = skipped && later.length ? later.map((x) => x.url).join(' ') : '';
@@ -758,7 +777,7 @@ function showPlaylist(pl) {
   }
   ui.plList.scrollTop = 0;
   renderPlInfo();
-  if (!api.captureMode) ui.playlist.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  bringUp(ui.playlist);
 }
 
 // Ce și unde se salvează, spus concret (formatul ales pe fila YouTube).
@@ -798,6 +817,7 @@ ui.plGo.addEventListener('click', async () => {
   const r = await api.queuePlaylist(pl.id, [...selected], state.settings.formats.youtube);
   if (!r.ok) return note(r.message, true);
   closePlaylist();
+  showDownloads();
   note(`„${pl.title}” a intrat în coadă: ${selected.size} ${selected.size === 1 ? 'clip' : 'clipuri'}, pe rând.`);
 });
 
@@ -824,6 +844,7 @@ async function openChannel(text, tab = 'videos') {
   const t = () => ({ items: [], page: 0, more: true, loading: false, loaded: false, error: '' });
   chView = { text, info: null, current: tab, selected: new Map(), tabs: { videos: t(), shorts: t(), playlists: t() } };
   ui.channel.hidden = false;
+  bringUp(ui.channel);
   ui.chPic.removeAttribute('src');
   ui.chName.textContent = 'Se citește canalul…';
   ui.chUser.textContent = '';
@@ -837,7 +858,6 @@ async function openChannel(text, tab = 'videos') {
   }
   ui.url.value = '';
   onLinkChanged();
-  if (!api.captureMode) ui.channel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 async function loadChannelTab(which) {
@@ -992,6 +1012,7 @@ ui.chGo.addEventListener('click', async () => {
   for (const x of picked) x.prev = { inQueue: true };
   v.selected.clear();
   renderChannel();
+  showDownloads();
   note(`${picked.length} ${picked.length === 1 ? 'clip de pe canal a intrat' : 'clipuri de pe canal au intrat'} în coadă, pe rând.`);
 });
 
@@ -1033,6 +1054,7 @@ async function openProfile(user, platform = 'instagram') {
   closeChannel();
   prof = { username: user, platform, loading: true };
   ui.profile.hidden = false;
+  bringUp(ui.profile);
   ui.pPic.removeAttribute('src');
   ui.pPic.classList.remove('can-open');
   ui.pName.textContent = `Se caută @${user}…`;
@@ -1164,6 +1186,7 @@ async function downloadTiles(tiles) {
   const r = await api.queueItems(todo.flatMap((x) => x.ids), currentFormat().id);
   if (!r.ok) return note(r.message, true);
   note('');
+  showDownloads();
   jobTiles.set(r.job.id, todo);
   onJobForTiles(r.job);
 }
@@ -1291,6 +1314,7 @@ async function viewerDownload(ids) {
   else {
     v.jobId = r.job.id;
     onJobForTiles(r.job);
+    showDownloads();
   }
   renderViewer();
 }
@@ -1397,6 +1421,7 @@ if (api.captureMode) {
     live.clear();
     closePlaylist();
     closeChannel();
+    formatsBlock.after(...homeOrder);
     document.querySelector('.stage').scrollTop = 0;
     openPieces.clear();
     history = [];

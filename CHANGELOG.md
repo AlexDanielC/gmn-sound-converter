@@ -5,6 +5,9 @@
   - Butoanele ferestrei stau în stânga sus, meniul de sus e în română, iar `Cmd+C` / `Cmd+V` merg în câmpul de link.
   - Progresul descărcărilor apare pe iconița din Dock.
   - Programele de descărcare se instalează și se actualizează singure, în varianta lor de Mac.
+- **Secțiunile își schimbă locul după ce faci.** Cea cu care lucrezi acum urcă imediat sub „Ce vrei să descarci?”:
+  - un cont, un canal sau un playlist deschis apare deasupra istoricului;
+  - când pornești o descărcare, lista **Descărcări** urcă deasupra lui și fereastra derulează lin până la ea.
 - **Versiune nouă: … – descarcă**: un link discret în subsol, doar când apare o versiune nouă pe GitHub. Fără pop-up.
 - Ghidul are pașii de instalare pe Mac (inclusiv „Deschide oricum”) și explică versiunile noi.
 

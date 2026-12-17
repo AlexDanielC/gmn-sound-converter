@@ -712,3 +712,7 @@ body.capture, body.capture *, body.capture *::before, body.capture *::after { an
 .ch-tile.off { opacity: .45; cursor: default; }
 .ch-tile.list .ch-sub { color: var(--muted); }
 .ch-tile.skeleton .ch-thumb { animation: skeleton 1.2s ease-in-out infinite alternate; }
+
+/* O secțiune care tocmai a urcat sub formate apare lin, ca să se vadă că s-a mutat */
+.moved { animation: rise .28s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }

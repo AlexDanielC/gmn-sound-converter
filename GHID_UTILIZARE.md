@@ -46,6 +46,9 @@ De sus în jos:
 - **Câmpul pentru link**, cu butonul **Lipește**. Pe fila YouTube poți scrie și numele unui canal, de exemplu `@canal`.
 - **Ce vrei să descarci?**: formatul (pe YouTube: Audio MP3, Video MP4 sau Audio original; pe Instagram și TikTok: Postarea întreagă sau Doar sunetul). Îl alegi o dată și aplicația îl ține minte.
 - Sub formate apare lista **Descărcări**: cea în curs, cele care așteaptă și ultimele descărcări (istoricul).
+- **Secțiunile își schimbă locul după ce faci.** Cea cu care lucrezi acum urcă imediat sub formate:
+  - deschizi un cont de Instagram sau TikTok, un canal sau un playlist: panoul lui apare deasupra listei **Descărcări**;
+  - pornești o descărcare: lista **Descărcări** urcă deasupra panoului, iar fereastra derulează singură până la ea.
 - **Jos de tot, Salvează în**: folderul în care ajung fișierele, cu butonul **Schimbă folderul**.
 - **Subsolul**: versiunea aplicației și, când e cazul, **Versiune nouă: … – descarcă** (vezi [Versiunile noi](#versiunile-noi)).
 
