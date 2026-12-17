@@ -1,5 +1,13 @@
 # Istoricul versiunilor
 
+## v1.0.0 – 17.12.2026 · Varianta finală, Windows și Mac
+- **Versiunea de Mac**: același installer (`.dmg`) pentru Mac-urile cu procesor Apple (M1–M4) și cu Intel, macOS 12 sau mai nou. Aplicația e identică cu cea de Windows.
+  - Butoanele ferestrei stau în stânga sus, meniul de sus e în română, iar `Cmd+C` / `Cmd+V` merg în câmpul de link.
+  - Progresul descărcărilor apare pe iconița din Dock.
+  - Programele de descărcare se instalează și se actualizează singure, în varianta lor de Mac.
+- **Versiune nouă: … – descarcă**: un link discret în subsol, doar când apare o versiune nouă pe GitHub. Fără pop-up.
+- Ghidul are pașii de instalare pe Mac (inclusiv „Deschide oricum”) și explică versiunile noi.
+
 ## v0.9.0 – 17.12.2026 · Canale YouTube
 - **Linkul unui canal** (`youtube.com/@canal`) sau doar **@canal**, scris pe fila YouTube, deschide pagina canalului: poza, numele și filele **Clipuri · Shorts · Playlisturi**.
 - Clipurile apar într-o **grilă cu bife**, câte 30, cu **Mai multe** pentru restul. La deschidere nu e nimic bifat; **Bifează tot** bifează ce e încărcat în fila deschisă.

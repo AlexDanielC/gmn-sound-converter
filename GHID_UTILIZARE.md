@@ -1,20 +1,41 @@
 # Ghid de utilizare – GMN Sound Converter
 
-*Versiunea 0.9.0 · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
+*Versiunea 1.0.0 · Windows și Mac · capturile se refac automat la fiecare versiune · ghidul se deschide și din aplicație, cu butonul **Ajutor** (sus, în dreapta)*
 
 **Cuprins:** [Instalarea](#1-instalarea-o-singură-dată) · [Fereastra](#2-fereastra-pe-scurt) · [MP3](#3-descărcarea-unei-piese-în-mp3) · [Video și Audio original](#4-video-mp4-și-audio-original) · [Playlisturi](#5-playlisturi-youtube) · [Canale](#6-canale-youtube) · [Coada și istoricul](#7-mai-multe-descărcări-coada-și-istoricul) · [Numele fișierelor](#8-numele-fișierelor) · [Unde se salvează](#9-unde-se-salvează-fișierele) · [Tema](#10-tema-deschisă-și-tema-întunecată) · [Instagram](#11-instagram) · [TikTok](#12-tiktok) · [Calitatea](#13-despre-calitate) · [Probleme](#14-când-ceva-nu-merge)
 
 ## 1. Instalarea (o singură dată)
+### Pe Windows
 1. Deschide linkul primit: **https://github.com/AlexDanielC/gmn-sound-converter/releases/latest**
    și descarcă fișierul **`GMN-Sound-Converter-Setup-….exe`** din secțiunea *Assets*.
 2. Deschide-l cu dublu clic. Instalarea durează câteva secunde, nu cere parolă de administrator și pornește aplicația la final.
    Dacă ai deja o versiune mai veche, installerul o înlocuiește; nu trebuie să dezinstalezi nimic.
 3. Pe Desktop apare scurtătura **GMN Sound Converter**.
 
-> **„Windows a protejat computerul”?** Mesajul apare pentru că aplicația e nouă și nu are încă semnătură digitală
+> **„Windows a protejat computerul”?** Mesajul apare pentru că aplicația e nouă și nu are semnătură digitală
 > (o semnătură costă anual). Apasă **„Mai multe informații” → „Rulează oricum”**. Mesajul apare doar la instalare.
 
 La prima pornire, aplicația instalează singură componenta de descărcare. Durează câteva secunde, iar progresul apare jos, în dreapta.
+
+### Pe Mac
+Merge pe orice Mac cu macOS 12 sau mai nou, cu procesor Apple (M1, M2, M3, M4) sau Intel: același fișier pentru toate.
+1. Din același link, descarcă fișierul **`GMN-Sound-Converter-…-Mac.dmg`**.
+2. Deschide-l și trage iconița **GMN Sound Converter** peste folderul **Aplicații** (Applications).
+3. Deschide aplicația din **Aplicații** sau din Launchpad.
+
+> **„Apple nu a putut verifica…”** la prima deschidere? Mesajul apare pentru că aplicația nu are semnătura Apple (costă anual).
+> Apasă **Gata** (nu „Mută la coș”), apoi deschide **Setări sistem › Confidențialitate și securitate**, coboară până jos
+> și apasă **Deschide oricum** lângă *GMN Sound Converter*. Confirmă cu parola sau cu Touch ID. Se face o singură dată.
+>
+> Dacă macOS spune că aplicația **„este deteriorată”**, deschide aplicația **Terminal** și scrie, apoi apasă Enter:
+> `xattr -cr "/Applications/GMN Sound Converter.app"`. După asta, aplicația se deschide normal.
+
+La prima descărcare, macOS poate întreba dacă aplicația are voie să folosească folderul **Desktop** (acolo ajung fișierele): apasă **Permite**.
+Pe Mac, scurtăturile folosesc tasta `Cmd` în loc de `Ctrl` (de exemplu `Cmd+V` pentru lipire). Progresul apare pe iconița din Dock.
+
+### Versiunile noi
+Când apare o versiune nouă, jos, în stânga, apare **Versiune nouă: … – descarcă**. Clic pe el deschide pagina de descărcare.
+Instalezi versiunea nouă peste cea veche (pe Mac, o tragi din nou în **Aplicații** și alegi **Înlocuiește**). Setările, istoricul și fișierele rămân.
 
 ## 2. Fereastra pe scurt
 ![Fereastra aplicației](docs/capturi/gol.png)
@@ -26,10 +47,11 @@ De sus în jos:
 - **Ce vrei să descarci?**: formatul (pe YouTube: Audio MP3, Video MP4 sau Audio original; pe Instagram și TikTok: Postarea întreagă sau Doar sunetul). Îl alegi o dată și aplicația îl ține minte.
 - Sub formate apare lista **Descărcări**: cea în curs, cele care așteaptă și ultimele descărcări (istoricul).
 - **Jos de tot, Salvează în**: folderul în care ajung fișierele, cu butonul **Schimbă folderul**.
+- **Subsolul**: versiunea aplicației și, când e cazul, **Versiune nouă: … – descarcă** (vezi [Versiunile noi](#versiunile-noi)).
 
 ## 3. Descărcarea unei piese în MP3
 1. În YouTube, copiază linkul clipului (din bara browserului sau din **Distribuie → Copiază linkul**).
-2. În aplicație, apasă **Lipește**. Poți și să dai clic în câmp și să apeși `Ctrl+V`.
+2. În aplicație, apasă **Lipește**. Poți și să dai clic în câmp și să apeși `Ctrl+V` (pe Mac, `Cmd+V`).
    În locul butonului „Lipește” apare **săgeata**:
 
    ![Link lipit](docs/capturi/link.png)
@@ -130,7 +152,7 @@ Dacă linkul e chiar al filei Shorts sau Playlisturi (`youtube.com/@canal/shorts
   Nu se descarcă nimic până nu apeși săgeata.
 - **Trage linkul în fereastră.** Prinde linkul (sau adresa din bara browserului) cu mouse-ul și lasă-l oriunde în aplicație.
   De pe YouTube începe direct descărcarea; Instagram și TikTok se deschid în previzualizare.
-- **Pe taskbar**, iconița aplicației arată progresul. Când totul e gata și lucrezi în altă fereastră, iconița clipește.
+- **Pe taskbar** (pe Mac, în Dock), iconița aplicației arată progresul. Când totul e gata și lucrezi în altă fereastră, iconița clipește.
 
 ## 8. Numele fișierelor
 - **Muzică**: `Artist - Titlu`, de exemplu `Inna - Flashbacks.mp3`.
