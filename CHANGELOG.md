@@ -1,5 +1,14 @@
 # Istoricul versiunilor
 
+## v0.9.0 – 17.12.2026 · Canale YouTube
+- **Linkul unui canal** (`youtube.com/@canal`) sau doar **@canal**, scris pe fila YouTube, deschide pagina canalului: poza, numele și filele **Clipuri · Shorts · Playlisturi**.
+- Clipurile apar într-o **grilă cu bife**, câte 30, cu **Mai multe** pentru restul. La deschidere nu e nimic bifat; **Bifează tot** bifează ce e încărcat în fila deschisă.
+- Bifele rămân când treci de la Clipuri la Shorts, așa că poți alege din amândouă deodată. Ce ai descărcat deja are ✓ și data.
+- **Descarcă (n)** pune clipurile alese în coadă, pe **un singur card**, într-un **subfolder cu numele canalului**. Canalul rămâne deschis, ca să mai alegi.
+- **Playlisturi**: clic pe un playlist al canalului îi deschide lista cu bife.
+- Linkul filei Shorts sau Playlisturi (`youtube.com/@canal/shorts`) deschide canalul direct pe fila aceea.
+- **@nume** pe fila YouTube înseamnă acum un canal YouTube. Pentru un cont de Instagram, scrie numele pe fila Instagram.
+
 ## v0.8.0 – 17.12.2026 · Playlisturi YouTube
 - **Linkul unui playlist** deschide lista clipurilor: miniatură, titlu, durată și o bifă pentru fiecare. **Descarcă (n)** le pune în coadă.
 - **Clip dintr-un playlist** (`watch?v=…&list=…`): sub câmp apare **Doar clipul / Tot playlistul (8)**. Alegerea e ținută minte.
