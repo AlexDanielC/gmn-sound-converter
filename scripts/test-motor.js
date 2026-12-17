@@ -7,7 +7,7 @@ const os = require('os');
 const fs = require('fs');
 const assert = require('assert');
 const { spawnSync } = require('child_process');
-const { Engine, describe, planDownload } = require('../src/engine');
+const { Engine, describe, planDownload, playlistId, isPlaylistOnly, isYouTubeUrl } = require('../src/engine');
 
 // 1. Numele fișierelor
 const cases = [
@@ -85,6 +85,21 @@ p = planDownload(noAvc, 'mp4', { maxHeight: 1080 });
 assert.deepStrictEqual([p.selector, p.recodeVideo, p.recodeAudio], ['303+140', true, false], 'fără H.264 → conversie');
 console.log('✓ alegerea formatelor (maxim, rezoluții, M4A, conversia când lipsește H.264)');
 
+// 1d. Playlisturi: ce linkuri se pot citi
+{
+  const PL = 'PLav47HAVZMjkgw-ueySUvvq1aynJ4s7ry';
+  assert.strictEqual(playlistId(`https://www.youtube.com/playlist?list=${PL}`), PL);
+  assert.strictEqual(playlistId(`https://www.youtube.com/watch?v=p6ESaby2KDA&list=${PL}&index=1`), PL);
+  assert.strictEqual(playlistId(`https://music.youtube.com/watch?v=p6ESaby2KDA&list=${PL}`), PL);
+  assert.strictEqual(playlistId('https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=RDaqz-KE-bpKQ'), '', 'Mix-urile nu se pot citi');
+  assert.strictEqual(playlistId('https://www.youtube.com/playlist?list=WL'), '');
+  assert.strictEqual(playlistId('https://www.youtube.com/watch?v=jNQXAC9IVRw'), '');
+  assert.ok(isPlaylistOnly(`https://www.youtube.com/playlist?list=${PL}`));
+  assert.ok(!isPlaylistOnly(`https://www.youtube.com/watch?v=p6ESaby2KDA&list=${PL}`));
+  assert.ok(isYouTubeUrl(`https://www.youtube.com/playlist?list=${PL}`));
+  console.log('✓ linkurile de playlist (inclusiv Mix-urile, care nu se pot citi)');
+}
+
 // 3. Descărcări reale
 const ffmpeg = require('ffmpeg-static');
 function probe(file) {
@@ -95,6 +110,8 @@ function probe(file) {
     audio: (s.match(/Audio: (\w+)[^\n]*?(\d+) kb\/s/) || []).slice(1).join(' '),
     cover: /attached pic/.test(s),
     title: (s.match(/^\s+title\s+: (.+)$/m) || [])[1],
+    album: (s.match(/^\s+album\s+: (.+)$/m) || [])[1],
+    track: (s.match(/^\s+track\s+: (.+)$/m) || [])[1],
   };
 }
 
@@ -107,11 +124,14 @@ function probe(file) {
     jsRuntime: process.execPath,
   });
   console.log('yt-dlp', await engine.ensure());
+  const pl = await engine.playlist('PLav47HAVZMjkgw-ueySUvvq1aynJ4s7ry');
+  assert.ok(pl.title && pl.entries.length >= 5 && pl.entries[0].id && pl.entries[0].index === 1, 'lista playlistului');
+  console.log(`✓ playlist: „${pl.title}” · ${pl.entries.length} clipuri · ${pl.channel}`);
   const meta = await engine.info(url);
   console.log('clip:', meta.fileBase, '|', meta.duration + 's');
 
   const runs = [
-    ['mp3', {}, meta],
+    ['mp3', { album: 'Playlist de test', track: 3 }, meta],
     ['m4a', {}, meta],
     ['mp4', { maxHeight: 0 }, meta],
     // conversia: ascundem fluxurile H.264, ca la clipurile care nu le au
@@ -125,7 +145,11 @@ function probe(file) {
     assert.ok(fs.existsSync(res.file));
     assert.ok(info.cover, 'coperta lipsește');
     assert.ok(phases.has(kind === 'mp3' ? 'convert' : kind === 'm4a' ? 'finish' : m !== meta ? 'recode' : 'merge'), 'etapa de după descărcare lipsește');
-    if (kind === 'mp3') assert.match(info.audio, /^mp3 320/);
+    if (kind === 'mp3') {
+      assert.match(info.audio, /^mp3 320/);
+      assert.strictEqual(info.album, 'Playlist de test', 'albumul (numele playlistului)');
+      assert.strictEqual(info.track, '3', 'numărul piesei din playlist');
+    }
     if (kind === 'm4a') assert.match(info.audio, /^aac/);
     if (kind === 'mp4') {
       assert.match(info.video, /^h264/);

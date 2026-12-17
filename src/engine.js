@@ -44,11 +44,24 @@ function rmQuiet(dir) {
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe';
 
-// Linkuri YouTube acceptate: youtube.com/watch, youtu.be, shorts, music.youtube.com, live, embed.
-const YT_RE = /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/)|youtu\.be\/)\S+/i;
+// Linkuri YouTube acceptate: youtube.com/watch, youtu.be, shorts, music.youtube.com, live, embed, playlist.
+const YT_RE = /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/|playlist\?)|youtu\.be\/)\S+/i;
 function isYouTubeUrl(text) {
   return YT_RE.test(String(text || '').trim());
 }
+
+/**
+ * Id-ul playlistului dintr-un link (`playlist?list=…` sau `watch?v=…&list=…`), sau '' dacă nu e unul care se poate citi.
+ * Mix-urile generate de YouTube (RD…), „Îmi place” (LL) și „Vizionează mai târziu” (WL) nu se pot citi.
+ */
+function playlistId(text) {
+  const t = String(text || '').trim();
+  if (!/^(https?:\/\/)?((www|m|music)\.)?youtube\.com\//i.test(t)) return '';
+  const m = t.match(/[?&]list=([\w-]{10,})/);
+  return m && !/^(RD|LL|WL|UL)/.test(m[1]) ? m[1] : '';
+}
+/** Linkul e doar playlistul (fără un clip anume)? */
+const isPlaylistOnly = (text) => /youtube\.com\/playlist\?/i.test(String(text || '')) && !!playlistId(text);
 
 // ---------- Numele fișierului: „Artist - Titlu” ----------
 const NOISE_RE = /\s*[(\[][^)\]]*\b(official|oficial|video|videoclip|audio|lyrics?|versuri|visuali[sz]er|hd|hq|4k|m\/v|mv)\b[^)\]]*[)\]]/gi;
@@ -333,11 +346,38 @@ class Engine {
   }
 
   /**
+   * Lista unui playlist, fără să deschidă fiecare clip (o singură cerere, câteva secunde).
+   * Clipurile private sau șterse vin cu available: false.
+   */
+  async playlist(listId) {
+    const out = await this.run([
+      '--encoding', 'utf-8', '--no-warnings', '--js-runtimes', `node:${this.jsRuntime}`,
+      '--yes-playlist', '--flat-playlist', '-J', `https://www.youtube.com/playlist?list=${listId}`,
+    ]);
+    const j = JSON.parse(out);
+    const entries = (j.entries || []).filter((e) => e && e.id).map((e, i) => {
+      const available = !/^\[(private|deleted|unavailable)/i.test(e.title || '') && e.availability !== 'needs_auth' && e.availability !== 'subscriber_only';
+      return {
+        id: e.id,
+        index: i + 1,
+        url: `https://www.youtube.com/watch?v=${e.id}`,
+        title: e.title || '',
+        channel: e.channel || e.uploader || '',
+        duration: e.duration || 0,
+        thumb: `https://i.ytimg.com/vi/${e.id}/mqdefault.jpg`,
+        available,
+      };
+    });
+    return { id: j.id || listId, title: j.title || 'Playlist', channel: j.channel || j.uploader || '', entries };
+  }
+
+  /**
    * Descarcă un clip.
    * @param {object} meta     rezultatul lui info()
    * @param {'mp3'|'m4a'|'mp4'} kind
    * @param {string} outDir
-   * @param {object} [opts]   { maxHeight } pentru mp4 (0 = cea mai bună), { cookies } pentru conturi conectate
+   * @param {object} [opts]   { maxHeight } pentru mp4 (0 = cea mai bună), { cookies } pentru conturi conectate,
+   *                          { album, track } pentru piesele dintr-un playlist (numele playlistului și poziția)
    * @param {function} [onProgress] ({ phase, part, percent, speed, eta })
    * @returns {Promise<{file: string, existed: boolean}>}
    */
@@ -359,6 +399,8 @@ class Engine {
       // „#” în față: altfel un cuvânt simplu (ex. „jawed”) e citit ca nume de câmp
       '--parse-metadata', `#${esc(meta.title)}:#(?P<meta_title>.+)`,
       '--parse-metadata', `#${esc(meta.artist || meta.channel)}:#(?P<meta_artist>.+)`,
+      ...(opts.album ? ['--parse-metadata', `#${esc(opts.album)}:#(?P<meta_album>.+)`] : []),
+      ...(opts.track ? ['--parse-metadata', `#${opts.track}:#(?P<meta_track>.+)`] : []),
       '--parse-metadata', ':(?P<meta_comment>)',
       '--parse-metadata', ':(?P<meta_description>)',
       '--parse-metadata', ':(?P<meta_synopsis>)',
@@ -437,4 +479,4 @@ function lastError(stderr) {
   return raw;
 }
 
-module.exports = { Engine, isYouTubeUrl, describe, cleanTitle, safeFileName, planDownload, downloadFile, track, cancelAll, rmQuiet };
+module.exports = { Engine, isYouTubeUrl, playlistId, isPlaylistOnly, describe, cleanTitle, safeFileName, planDownload, downloadFile, track, cancelAll, rmQuiet };
