@@ -59,7 +59,7 @@ De sus în jos:
 
    ![Link lipit](docs/capturi/link.png)
 
-3. Apasă **săgeata** (sau tasta **Enter**). Sub formate, în lista **Descărcări**, apare cardul, cu coperta, titlul și progresul:
+3. Apasă **săgeata** sau tasta **Enter** (pe Mac, **Return**). Enter merge de oriunde din fereastră, și după ce ai ales formatul, cât timp în câmp e un link. Sub formate, în lista **Descărcări**, apare cardul, cu coperta, titlul și progresul:
 
    ![Descărcare în curs](docs/capturi/descarcare.png)
 

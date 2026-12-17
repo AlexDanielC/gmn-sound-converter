@@ -8,6 +8,7 @@
 - **Secțiunile își schimbă locul după ce faci.** Cea cu care lucrezi acum urcă imediat sub „Ce vrei să descarci?”:
   - un cont, un canal sau un playlist deschis apare deasupra istoricului;
   - când pornești o descărcare, lista **Descărcări** urcă deasupra lui și fereastra derulează lin până la ea.
+- **Enter (pe Mac, Return) face exact ce face săgeata**, de oriunde din fereastră, cât timp în câmp e un link: și după ce ai ales formatul sau calitatea. Pe Mac, Enter nu pornea descărcarea după un clic pe un buton.
 - **Versiune nouă: … – descarcă**: un link discret în subsol, doar când apare o versiune nouă pe GitHub. Fără pop-up.
 - Ghidul are pașii de instalare pe Mac (inclusiv „Deschide oricum”) și explică versiunile noi.
 

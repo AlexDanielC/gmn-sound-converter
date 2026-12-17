@@ -651,6 +651,20 @@ async function startDownload() {
   ui.url.focus();
 }
 
+// Enter = săgeata, de oriunde din fereastră cât timp în câmp e un link: și din câmp, și după ce ai ales formatul,
+// calitatea sau platforma (fără asta, Enter ar apăsa din nou butonul ales). Alte butoane își păstrează Enter-ul lor.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector('dialog[open]')) return;
+  const t = e.target;
+  const choice = t.closest && t.closest('#formats, #qualityChips, #platforms, #plChoice, .theme-switch');
+  if (t !== ui.url && !choice && t !== document.body && t.matches('button, a, input, select, textarea, [contenteditable]')) return;
+  if (!ui.url.value.trim() || ui.go.disabled) return;
+  e.preventDefault();
+  usedLinks.add(ui.url.value.trim());
+  startDownload();
+});
+
 ui.form.addEventListener('submit', (e) => {
   e.preventDefault();
   usedLinks.add(ui.url.value.trim());
