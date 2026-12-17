@@ -7,6 +7,9 @@ la cea mai înaltă calitate, fără reclame și fără pop-up-uri, în identita
 
 **Versiunea:** 1.0.0 – YouTube (clipuri, playlisturi și canale; MP3 320 kbps, Video MP4 compatibil până la 1080p, Audio original M4A), Instagram (postări, reels, story-uri, momente evidențiate) și TikTok (clipuri fără watermark la 1080p, postări cu poze), cu căutare după cont și previzualizare; coadă de descărcări și istoric · [ghidul de utilizare](GHID_UTILIZARE.md) · [istoricul versiunilor](CHANGELOG.md) · [planul](PLAN.md)
 
+<!-- CLIPUL DE PREZENTARE: trage aici (pe linia goală de mai jos) fișierul GMN-Sound-Converter-prezentare-github.mp4 -->
+
+
 ![GMN Sound Converter](docs/capturi/gol.png)
 
 ## Pentru dezvoltare
