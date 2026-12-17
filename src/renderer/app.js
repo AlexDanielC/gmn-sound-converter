@@ -1348,6 +1348,16 @@ ui.guideBody.addEventListener('click', (e) => {
   if (t) t.scrollIntoView({ block: 'start' });
 });
 
+// Versiune nouă pe GitHub: un link discret în subsol, care deschide pagina de descărcare.
+const ui2 = { newVersion: $('newVersion') };
+function showNewVersion(v) {
+  ui2.newVersion.textContent = `Versiune nouă: ${v.version} – descarcă`;
+  ui2.newVersion.title = 'Deschide pagina de unde descarci versiunea nouă';
+  ui2.newVersion.hidden = false;
+}
+ui2.newVersion.addEventListener('click', () => api.openRelease());
+if (api.isMac) document.body.classList.add('mac');
+api.onNewVersion(showNewVersion);
 api.onEngine(showEngine);
 api.onQueue(onQueue);
 
@@ -1359,6 +1369,7 @@ api.onQueue(onQueue);
   showTheme(s.settings.theme);
   // anul din copyright e mereu cel curent
   ui.version.textContent = `GMN Sound Converter · versiunea ${s.appVersion} · © ${new Date().getFullYear()} Alex Daniel Chișea`;
+  if (s.newVersion) showNewVersion(s.newVersion);
   renderPlatforms();
   renderFormats();
   showEngine(s.engine);

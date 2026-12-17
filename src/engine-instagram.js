@@ -9,9 +9,10 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 const { spawn } = require('child_process');
-const { cleanTitle, safeFileName, downloadFile, track, rmQuiet } = require('./engine');
+const { IS_WIN, EXE, cleanTitle, safeFileName, downloadFile, track, rmQuiet } = require('./engine');
 
-const GDL_URL = 'https://github.com/gdl-org/builds/releases/latest/download/gallery-dl_windows.exe';
+// varianta potrivită sistemului: Windows sau Mac
+const GDL_URL = `https://github.com/gdl-org/builds/releases/latest/download/${{ win32: 'gallery-dl_windows.exe', darwin: 'gallery-dl_macos' }[process.platform] || 'gallery-dl_linux'}`;
 const GDL_API = 'https://api.github.com/repos/gdl-org/builds/releases/latest';
 // gallery-dl are versiuni noi aproape zilnic (≈ 23 MB): verificăm cel mult o dată pe săptămână,
 // plus imediat după o eroare (Instagram își schimbă des site-ul).
@@ -135,7 +136,7 @@ class Instagram {
    */
   constructor({ binDir, ffmpegPath, engine }) {
     this.binDir = binDir;
-    this.exe = path.join(binDir, 'gallery-dl.exe');
+    this.exe = path.join(binDir, 'gallery-dl' + EXE);
     this.stampFile = path.join(binDir, 'gallery-dl.json'); // { tag, checked }
     this.ffmpegPath = ffmpegPath;
     this.engine = engine;
@@ -165,6 +166,7 @@ class Instagram {
     if (missing || (tag && tag !== st.tag)) {
       const tmp = this.exe + '.nou';
       await downloadFile(GDL_URL, tmp, onProgress);
+      if (!IS_WIN) fs.chmodSync(tmp, 0o755); // pe Mac, programul trebuie marcat ca executabil
       fs.renameSync(tmp, this.exe);
     }
     fs.writeFileSync(this.stampFile, JSON.stringify({ tag: tag || st.tag || null, checked: Date.now() }));

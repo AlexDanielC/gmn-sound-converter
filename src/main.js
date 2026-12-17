@@ -1,6 +1,7 @@
 // Procesul principal Electron: fereastra, setările, motorul și legătura cu interfața.
 'use strict';
 
+const IS_MAC = process.platform === 'darwin';
 const { app, BrowserWindow, ipcMain, shell, clipboard, dialog, Menu, nativeImage, net } = require('electron');
 const fs = require('fs');
 const os = require('os');
@@ -249,7 +250,7 @@ function applyTheme() {
   const t = THEMES[settings.theme] || THEMES.dark;
   if (!win || win.isDestroyed()) return;
   win.setBackgroundColor(t.bg);
-  if (process.platform !== 'darwin') win.setTitleBarOverlay({ color: t.bg, symbolColor: t.symbols, height: 44 });
+  if (!IS_MAC) win.setTitleBarOverlay({ color: t.bg, symbolColor: t.symbols, height: 44 });
 }
 
 function createWindow() {
@@ -264,7 +265,8 @@ function createWindow() {
     title: NEW_NAME,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: t.bg, symbolColor: t.symbols, height: 44 },
+    // Mac: butoanele ferestrei (cele trei buline) rămân în stânga sus, aliniate cu bara aplicației
+    ...(IS_MAC ? { trafficLightPosition: { x: 18, y: 15 } } : { titleBarOverlay: { color: t.bg, symbolColor: t.symbols, height: 44 } }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -354,7 +356,31 @@ const publicSettings = () => ({
   playlistMode: settings.playlistMode,
 });
 
+// ---------- Versiune nouă pe GitHub? Un mesaj discret în subsol (fără pop-up), doar în aplicația instalată ----------
+const RELEASES = 'https://github.com/AlexDanielC/gmn-sound-converter/releases/latest';
+const RELEASES_API = 'https://api.github.com/repos/AlexDanielC/gmn-sound-converter/releases/latest';
+let newVersion = null; // { version, url }
+async function checkNewVersion() {
+  if (!app.isPackaged || CAPTURE_DIR || newVersion) return;
+  try {
+    // ultima versiune publicată (fără cele de test): { tag_name: 'v1.0.1', html_url }
+    const r = await net.fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'GMN-Sound-Converter' } });
+    if (!r.ok) return;
+    const j = await r.json();
+    const m = String(j.tag_name || '').match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return;
+    const next = m.slice(1).map(Number);
+    const cur = app.getVersion().split('.').map(Number);
+    if ((next[0] - cur[0] || next[1] - cur[1] || next[2] - cur[2]) > 0) {
+      newVersion = { version: next.join('.'), url: j.html_url || RELEASES };
+      if (win && !win.isDestroyed()) win.webContents.send('new-version', newVersion);
+    }
+  } catch {} // fără internet: încercăm la următoarea verificare
+}
+ipcMain.handle('open-release', () => shell.openExternal(newVersion ? newVersion.url : RELEASES));
+
 ipcMain.handle('state', () => ({
+  newVersion,
   appVersion: app.getVersion(),
   settings: publicSettings(),
   engine: engineStatus,
@@ -851,9 +877,28 @@ app.whenReady().then(() => {
       app.exit(1);
     });
   }
+  if (IS_MAC) setMacMenu();
   createWindow();
   if (!CAPTURE_DIR) startEngine();
+  checkNewVersion();
+  setInterval(checkNewVersion, 6 * 3600 * 1000).unref(); // și dacă aplicația rămâne deschisă zile întregi
 });
+
+// Mac: meniul de sus, în română. Fără „Editare”, Cmd+C / Cmd+V nu ar merge în câmpul de link.
+function setMacMenu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: NEW_NAME, submenu: [
+      { role: 'about', label: `Despre ${NEW_NAME}` }, { type: 'separator' },
+      { role: 'hide', label: `Ascunde ${NEW_NAME}` }, { role: 'hideOthers', label: 'Ascunde celelalte' }, { role: 'unhide', label: 'Arată tot' },
+      { type: 'separator' }, { role: 'quit', label: `Închide ${NEW_NAME}` },
+    ] },
+    { label: 'Editare', submenu: [
+      { role: 'undo', label: 'Anulează' }, { role: 'redo', label: 'Refă' }, { type: 'separator' },
+      { role: 'cut', label: 'Decupează' }, { role: 'copy', label: 'Copiază' }, { role: 'paste', label: 'Lipește' }, { role: 'selectAll', label: 'Selectează tot' },
+    ] },
+    { label: 'Fereastră', submenu: [{ role: 'minimize', label: 'Minimizează' }, { role: 'zoom', label: 'Mărește' }, { role: 'close', label: 'Închide fereastra' }] },
+  ]));
+}
 app.on('second-instance', () => {
   if (win) {
     if (win.isMinimized()) win.restore();

@@ -589,6 +589,11 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   font-size: 12.5px;
   color: var(--faint);
 }
+.foot-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.new-version { border: 0; background: none; padding: 0; color: var(--accent-text); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
+.new-version:hover { color: var(--text); }
+/* Mac: butoanele ferestrei sunt în stânga, deci logo-ul se mută puțin la dreapta, iar în dreapta nu mai trebuie loc */
+.mac .titlebar { padding: 0 18px 0 90px; }
 .engine { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--amber); animation: pulse 1s ease-in-out infinite alternate; }
 .engine.ok { color: var(--ok); }

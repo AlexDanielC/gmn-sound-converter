@@ -12,7 +12,8 @@
     "capturi": "node scripts/capturi.js",
     "dist": "electron-builder --win nsis",
     "test": "node scripts/test-migrare.js && node scripts/test-coada.js && node scripts/test-motor.js",
-    "instaleaza": "node scripts/instaleaza.js"
+    "instaleaza": "node scripts/instaleaza.js",
+    "dist:mac": "electron-builder --mac dmg --universal --publish never"
   },
   "dependencies": {
     "ffmpeg-static": "^5.3.0",
@@ -58,6 +59,26 @@
       "shortcutName": "GMN Sound Converter",
       "artifactName": "GMN-Sound-Converter-Setup-${version}.${ext}",
       "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "GMN-Sound-Converter-${version}-Mac.${ext}"
+    },
+    "dmg": {
+      "title": "GMN Sound Converter",
+      "artifactName": "GMN-Sound-Converter-${version}-Mac.${ext}"
     }
   }
 }

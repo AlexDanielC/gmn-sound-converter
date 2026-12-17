@@ -7,6 +7,9 @@ const path = require('path');
 const https = require('https');
 const { spawn, spawnSync } = require('child_process');
 
+const IS_WIN = process.platform === 'win32';
+const EXE = IS_WIN ? '.exe' : '';
+
 // ---------- Anularea ----------
 // Tot ce rulează acum (procese yt-dlp / gallery-dl / ffmpeg și descărcări directe) e ținut aici,
 // ca „Anulează” să poată opri totul deodată.
@@ -23,6 +26,10 @@ function cancelAll() {
       if (x.pid && process.platform === 'win32') {
         // tot arborele de procese (yt-dlp pornește și ffmpeg), altfel fișierele rămân blocate
         spawnSync('taskkill', ['/pid', String(x.pid), '/T', '/F'], { windowsHide: true });
+      } else if (x.pid && x.kill) {
+        // Mac: întâi procesele pornite de el (ffmpeg), apoi el
+        spawnSync('pkill', ['-KILL', '-P', String(x.pid)]);
+        x.kill('SIGKILL');
       } else if (x.kill) x.kill();
       else if (x.destroy) x.destroy(new Error('Anulat'));
     } catch {}
@@ -42,7 +49,8 @@ function rmQuiet(dir) {
 }
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
-const YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe';
+// varianta potrivită sistemului: Windows (.exe) sau Mac (merge și pe Apple Silicon, și pe Intel)
+const YTDLP_URL = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${{ win32: 'yt-dlp.exe', darwin: 'yt-dlp_macos' }[process.platform] || 'yt-dlp_linux'}`;
 
 // Linkuri YouTube acceptate: youtube.com/watch, youtu.be, shorts, music.youtube.com, live, embed, playlist.
 const YT_RE = /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/|playlist\?)|youtu\.be\/)\S+/i;
@@ -256,7 +264,7 @@ class Engine {
    */
   constructor({ binDir, ffmpegPath, jsRuntime, jsRuntimeEnv = {} }) {
     this.binDir = binDir;
-    this.ytdlp = path.join(binDir, 'yt-dlp.exe');
+    this.ytdlp = path.join(binDir, 'yt-dlp' + EXE);
     this.ffmpegPath = ffmpegPath;
     this.jsRuntime = jsRuntime;
     this.env = { ...process.env, ...jsRuntimeEnv, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' };
@@ -313,6 +321,7 @@ class Engine {
     fs.mkdirSync(this.binDir, { recursive: true });
     if (!fs.existsSync(this.ytdlp)) {
       await downloadFile(YTDLP_URL, this.ytdlp, onProgress);
+      if (!IS_WIN) fs.chmodSync(this.ytdlp, 0o755); // pe Mac, programul trebuie marcat ca executabil
     }
     this.version = (await this.run(['--version'])).trim();
     return this.version;
@@ -536,4 +545,4 @@ function lastError(stderr) {
   return raw;
 }
 
-module.exports = { Engine, isYouTubeUrl, playlistId, isPlaylistOnly, channelUrl, describe, cleanTitle, safeFileName, planDownload, downloadFile, track, cancelAll, rmQuiet };
+module.exports = { IS_WIN, EXE, Engine, isYouTubeUrl, playlistId, isPlaylistOnly, channelUrl, describe, cleanTitle, safeFileName, planDownload, downloadFile, track, cancelAll, rmQuiet };

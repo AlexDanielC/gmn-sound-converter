@@ -5,6 +5,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('gmn', {
   captureMode: process.argv.includes('--gmn-capture'),
+  isMac: process.platform === 'darwin',
+  openRelease: () => ipcRenderer.invoke('open-release'),
+  onNewVersion: (fn) => ipcRenderer.on('new-version', (e, v) => fn(v)),
   getState: () => ipcRenderer.invoke('state'),
   queueState: () => ipcRenderer.invoke('queue-state'),
   queueAdd: (url, format) => ipcRenderer.invoke('queue-add', url, format),

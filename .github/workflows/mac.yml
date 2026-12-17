@@ -1,0 +1,54 @@
+# Installerul de Mac (.dmg), construit pe un Mac de la GitHub: un singur fișier pentru Mac-urile cu Apple Silicon (M1–M4) și cu Intel.
+# Pornire: din fila Actions („Run workflow”) sau `gh workflow run mac.yml -f tag=v1.0.0`.
+# Cu tag: installerul se pune în release-ul acela. Fără tag: doar se construiește (de descărcat din pagina rulării).
+name: Installer Mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release-ul în care se pune installerul (ex. v1.0.0); gol = doar test
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # ffmpeg vine pentru un singur tip de procesor; îl unim pe cel pentru Apple Silicon cu cel pentru Intel
+      - name: ffmpeg pentru ambele tipuri de Mac
+        run: |
+          F=node_modules/ffmpeg-static/ffmpeg
+          cp "$F" /tmp/ffmpeg-arm64
+          npm_config_arch=x64 node node_modules/ffmpeg-static/install.js
+          cp "$F" /tmp/ffmpeg-x64
+          lipo -create /tmp/ffmpeg-arm64 /tmp/ffmpeg-x64 -output "$F"
+          chmod 755 "$F"
+          lipo -info "$F"
+
+      - run: npm run dist:mac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-mac
+          path: dist/*.dmg
+
+      - name: Pune installerul în release
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" dist/*.dmg --clobber
