@@ -50,7 +50,31 @@ function rmQuiet(dir) {
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 // varianta potrivită sistemului: Windows (.exe) sau Mac (merge și pe Apple Silicon, și pe Intel)
-const YTDLP_URL = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${{ win32: 'yt-dlp.exe', darwin: 'yt-dlp_macos' }[process.platform] || 'yt-dlp_linux'}`;
+const YTDLP_URL = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${{ win32: 'yt-dlp.exe', darwin: 'yt-dlp_macos.zip' }[process.platform] || 'yt-dlp_linux'}`;
+const YTDLP_API = 'https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest';
+// Pe Mac folosim varianta despachetată (un folder): varianta dintr-un singur fișier se despachetează la fiecare pornire,
+// iar macOS verifică de fiecare dată tot ce s-a despachetat (~20 s de așteptare la fiecare clip). Varianta despachetată
+// se verifică o singură dată. Nu se poate actualiza singură (-U), așa că o actualizăm noi, după versiunea de pe GitHub.
+const UNPACKED = process.platform === 'darwin';
+
+/** Cererea unui JSON (API-ul GitHub), fără dependențe. */
+function getJson(url) {
+  return new Promise((resolve, reject) => {
+    https.get(url, { headers: { 'User-Agent': 'GMN-Sound-Converter', Accept: 'application/json' } }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (d) => (body += d));
+      res.on('end', () => {
+        try {
+          if (res.statusCode !== 200) throw new Error(`cod ${res.statusCode}`);
+          resolve(JSON.parse(body));
+        } catch (e) {
+          reject(e);
+        }
+      });
+    }).on('error', reject);
+  });
+}
 
 // Linkuri YouTube acceptate: youtube.com/watch, youtu.be, shorts, music.youtube.com, live, embed, playlist.
 const YT_RE = /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com\/(watch\?|shorts\/|live\/|embed\/|playlist\?)|youtu\.be\/)\S+/i;
@@ -264,7 +288,7 @@ class Engine {
    */
   constructor({ binDir, ffmpegPath, jsRuntime, jsRuntimeEnv = {} }) {
     this.binDir = binDir;
-    this.ytdlp = path.join(binDir, 'yt-dlp' + EXE);
+    this.ytdlp = UNPACKED ? path.join(binDir, 'yt-dlp-mac', 'yt-dlp_macos') : path.join(binDir, 'yt-dlp' + EXE);
     this.ffmpegPath = ffmpegPath;
     this.jsRuntime = jsRuntime;
     this.env = { ...process.env, ...jsRuntimeEnv, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' };
@@ -320,17 +344,44 @@ class Engine {
   async ensure(onProgress) {
     fs.mkdirSync(this.binDir, { recursive: true });
     if (!fs.existsSync(this.ytdlp)) {
-      await downloadFile(YTDLP_URL, this.ytdlp, onProgress);
-      if (!IS_WIN) fs.chmodSync(this.ytdlp, 0o755); // pe Mac, programul trebuie marcat ca executabil
+      if (UNPACKED) await this.installUnpacked(onProgress);
+      else {
+        await downloadFile(YTDLP_URL, this.ytdlp, onProgress);
+        if (!IS_WIN) fs.chmodSync(this.ytdlp, 0o755); // programul trebuie marcat ca executabil
+      }
     }
     this.version = (await this.run(['--version'])).trim();
     return this.version;
   }
 
+  /** Mac: descarcă arhiva și o despachetează în bin/yt-dlp-mac (înlocuiește varianta veche doar când cea nouă e gata). */
+  async installUnpacked(onProgress) {
+    const zip = path.join(this.binDir, 'yt-dlp-mac.zip');
+    const dir = path.join(this.binDir, 'yt-dlp-mac');
+    const tmp = dir + '.nou';
+    rmQuiet(tmp);
+    await downloadFile(YTDLP_URL, zip, onProgress);
+    try {
+      // ditto (din macOS) păstrează drepturile de executare și legăturile din arhivă
+      const r = spawnSync('/usr/bin/ditto', ['-x', '-k', zip, tmp]);
+      if (r.status !== 0) throw new Error('Componenta de descărcare nu s-a putut despacheta.');
+      rmQuiet(dir);
+      fs.renameSync(tmp, dir);
+    } finally {
+      fs.rmSync(zip, { force: true });
+      rmQuiet(tmp);
+    }
+    fs.rmSync(path.join(this.binDir, 'yt-dlp'), { force: true }); // varianta veche, dintr-un singur fișier (v1.0.0)
+  }
+
   /** Actualizează yt-dlp la ultima versiune. Întoarce { updated, version }. */
   async update() {
     const before = this.version;
-    await this.run(['-U']).catch(() => null); // fără internet → rămâne versiunea actuală
+    if (UNPACKED) {
+      // versiunea de pe GitHub (ex. „2026.12.12”) e aceeași cu cea afișată de --version
+      const tag = await getJson(YTDLP_API).then((j) => j.tag_name, () => null); // fără internet → rămâne versiunea actuală
+      if (tag && tag !== before) await this.installUnpacked().catch(() => null);
+    } else await this.run(['-U']).catch(() => null); // fără internet → rămâne versiunea actuală
     this.version = (await this.run(['--version'])).trim();
     return { updated: !!before && before !== this.version, version: this.version };
   }
