@@ -6,6 +6,7 @@
   - Progresul descărcărilor apare pe iconița din Dock.
   - Programele de descărcare se instalează și se actualizează singure, în varianta lor de Mac.
   - Programul de descărcare pentru YouTube vine pe Mac în varianta despachetată: pornește în sub o secundă, nu în ~20 de secunde la fiecare clip, cât dura verificarea făcută de macOS la fiecare pornire. Aplicația îl actualizează singură, după ultima versiune de pe GitHub.
+  - **Instagram și TikTok** sunt la fel de rapide pe Mac: componenta lor (gallery-dl) rulează printr-un Python propriu al aplicației, instalat o singură dată (~22 MB). Pornește în sub o secundă, nu în ~20 de secunde la fiecare citire, și se actualizează ca pe Windows.
 - **Secțiunile își schimbă locul după ce faci.** Cea cu care lucrezi acum urcă imediat sub „Ce vrei să descarci?”:
   - un cont, un canal sau un playlist deschis apare deasupra istoricului;
   - când pornești o descărcare, lista **Descărcări** urcă deasupra lui și fereastra derulează lin până la ea.
